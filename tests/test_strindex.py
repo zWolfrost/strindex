@@ -241,7 +241,7 @@ def test_infer(kz_pe_strindex_part_fixed: Strindex):
 
 		infer = strindex.core.infer(get_file_path("Katana ZERO.exe"), temp_strindex_in.name)
 
-		assert FileBuffer(infer.encode()).hash == "710e6836"
+		assert FileBuffer(infer.encode()).hash == "74ab0352"
 
 def test_filter():
 	with temp_open() as temp_strindex_in, temp_open() as temp_strindex_out:

@@ -143,7 +143,7 @@ def infer(binary_filepath: str, strindex_filepath: str) -> str:
 	"""
 	Infer the most suitable values for
 	"prefix_bytes", "suffix_bytes" and "range"
-	given an already-filtered strindex.
+	given a strindex, using heuristics.
 	"""
 
 	Progress.init_global_instance(5)
@@ -153,8 +153,9 @@ def infer(binary_filepath: str, strindex_filepath: str) -> str:
 	def flat_list(lst: list[list[int]]) -> list[int]:
 		return [x for xs in lst for x in xs]
 
-	MAX_COUNT = 10
-	MAX_LENGTH = 10
+	MIN_AFFIXES_OCCURRENCE_RATIO = 1/20
+	MAX_AFFIXES_COUNT = 8
+	MAX_AFFIXES_LENGTH = 8
 
 	data = FileBuffer.read(binary_filepath)
 
@@ -167,13 +168,18 @@ def infer(binary_filepath: str, strindex_filepath: str) -> str:
 
 		got_any = False
 
-		affixes = set()
+		affixes = {}
 		length = 1
-		while length <= MAX_LENGTH:
+		while length <= MAX_AFFIXES_LENGTH:
 			for offsets in STRINDEX_FIXED_POINTERS:
-				affixes.add(bytes(data[start_fun(offsets, length) : end_fun(offsets, length)]))
+				affix = bytes(data[start_fun(offsets, length) : end_fun(offsets, length)])
+				affixes[affix] = affixes.get(affix, 0) + 1
 
-			if len(affixes) >= MAX_COUNT:
+			for affix, count in list(affixes.items()):
+				if count / len(STRINDEX_FIXED_POINTERS) < MIN_AFFIXES_OCCURRENCE_RATIO:
+					del affixes[affix]
+
+			if not 0 < len(affixes) < MAX_AFFIXES_COUNT:
 				break
 
 			got_any = True
