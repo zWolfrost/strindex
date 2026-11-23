@@ -255,7 +255,7 @@ class MainStrindexGUI(BaseStrindexGUI):
 	def __init__(self):
 		signal.signal(signal.SIGINT, signal.SIG_DFL)
 
-		self.app = QtWidgets.QApplication([])
+		self.app = QtWidgets.QApplication([sys.argv[0], "-platform", "xcb"])
 		self.app.setApplicationName("Strindex")
 		self.app.setApplicationVersion(strindex.__version__)
 		self.app.setOrganizationName("zWolfrost")
@@ -263,11 +263,13 @@ class MainStrindexGUI(BaseStrindexGUI):
 		super().__init__()
 
 		self.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
+
+	def exec(self):
 		self.setFocus()
 		self.show()
 		self.center_window()
 
-		sys.exit(self.app.exec())
+		return self.app.exec()
 
 	def set_custom_appearance(self):
 		if sys.platform == "win32":
