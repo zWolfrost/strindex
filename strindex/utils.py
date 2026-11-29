@@ -773,8 +773,8 @@ class FileBuffer(bytearray):
 		}
 
 		for string, start_offset, _ in self.strings_find(min_length=strindex.settings.min_length):
-			if ((
-				original_bytes := original_bytes_from_offset(start_offset))
+			if (
+				(original_bytes := original_bytes_from_offset(start_offset))
 				and strindex.settings.is_in_whitelist(string)
 			):
 				temp_strindex["original_bytes"].append(original_bytes)

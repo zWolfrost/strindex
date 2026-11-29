@@ -73,7 +73,7 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 		for arg in args:
 			if isinstance(arg, QtWidgets.QLineEdit):
 				parsed_args.append(arg.text())
-			elif isinstance(arg, QtWidgets.QCheckBox):
+			elif isinstance(arg, (QtWidgets.QCheckBox, QtWidgets.QRadioButton)):
 				parsed_args.append(arg.isChecked())
 			elif isinstance(arg, QtWidgets.QWidget) and arg.children():
 				parsed_args.extend(BaseStrindexGUI.parse_widgets(arg.children()))
@@ -354,6 +354,7 @@ class MainStrindexGUI(BaseStrindexGUI):
 		icon.loadFromData(QtCore.QByteArray.fromBase64(ICON_BASE64.encode()), "PNG")
 		self.setWindowIcon(icon)
 
+		self.setWindowFlag(QtCore.Qt.WindowType.WindowFullscreenButtonHint, False)
 		self.setWindowFlag(QtCore.Qt.WindowType.WindowMaximizeButtonHint, False)
 
 		self.set_custom_appearance()
@@ -478,20 +479,24 @@ class UpdateGUI(BaseStrindexGUI):
 		self.create_file_selection(line_text="*Select a binary file to update from")
 		self.create_strindex_selection(line_text="*Select a strindex file to update")
 
-		chkbox_fixed = QtWidgets.QCheckBox("Convert all to fixed")
-		chkbox_fixed.setToolTip("Convert all of the dynamic pointers\nin the strindex to fixed ones.")
+		radio_none = QtWidgets.QRadioButton("No conversion")
+		radio_none.setToolTip("Do not convert any pointers in the strindex.")
+		radio_none.setChecked(True)
 
-		chkbox_dynamic = QtWidgets.QCheckBox("Convert all to dynamic")
-		chkbox_dynamic.setToolTip("Convert all of the fixed pointers\nin the strindex to dynamic ones.")
+		radio_fixed = QtWidgets.QRadioButton("Convert all to fixed")
+		radio_fixed.setToolTip("Convert all of the dynamic pointers\nin the strindex to fixed ones.")
 
-		self.create_hbox_widget([chkbox_fixed, chkbox_dynamic])
+		radio_dynamic = QtWidgets.QRadioButton("Convert all to dynamic")
+		radio_dynamic.setToolTip("Convert all of the fixed pointers\nin the strindex to dynamic ones.")
+
+		self.create_hbox_widget([radio_none, radio_fixed, radio_dynamic])
 
 		self.create_padding(1)
 
 		self.create_action_button(
 			text="Update strindex",
 			progress_text="Updating... %p%",
-			callback=lambda file, strdex, fixed, dynamic:
+			callback=lambda file, strdex, _, fixed, dynamic:
 			strindex.core.update(file, strdex, None, convert_type=(
 				Strindex.Type.FIXED if fixed else Strindex.Type.DYNAMIC if dynamic else None
 			))
@@ -499,17 +504,6 @@ class UpdateGUI(BaseStrindexGUI):
 		self.create_padding(1)
 
 		self.create_grid_layout(2).setColumnStretch(0, 1)
-
-		def exclusive_checkbox(chkbox: QtWidgets.QCheckBox):
-			if chkbox.isChecked():
-				if chkbox is chkbox_fixed:
-					chkbox_dynamic.setChecked(False)
-				if chkbox is chkbox_dynamic:
-					chkbox_fixed.setChecked(False)
-
-		chkbox_fixed.stateChanged.connect(lambda _: exclusive_checkbox(chkbox_fixed))
-		chkbox_dynamic.stateChanged.connect(lambda _: exclusive_checkbox(chkbox_dynamic))
-
 
 
 class InferGUI(BaseStrindexGUI):

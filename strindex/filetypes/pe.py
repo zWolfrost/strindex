@@ -209,7 +209,7 @@ class PEFileWrapper(pefile.PE):
 	def get_rva_from_offset(self, offset: int) -> int:
 		""" Returns the RVA of the specified offset. """
 		rva = super().get_rva_from_offset(offset)
-		return rva + self.OPTIONAL_HEADER.ImageBase if rva is not None else None
+		return rva + self.OPTIONAL_HEADER.ImageBase if rva else None
 
 
 	def get_section_range(self, section_name: bytes) -> range:
@@ -232,7 +232,7 @@ def create(data: FileBuffer, strindex: Strindex) -> Strindex:
 
 	return data.create_pointers_macro(
 		strindex,
-		lambda offset: data.from_int(rva) if (rva := pe.get_rva_from_offset(offset)) is not None else None
+		lambda offset: data.from_int(pe.get_rva_from_offset(offset))
 	)
 
 
@@ -249,7 +249,7 @@ def patch(data: FileBuffer, strindex: Strindex) -> FileBuffer:
 
 	new_data = data.patch_pointers_macro(
 		strindex,
-		lambda offset: data.from_int(rva) if (rva := pe.get_rva_from_offset(offset)) is not None else None,
+		lambda offset: data.from_int(pe.get_rva_from_offset(offset)),
 		lambda offset: data.from_int(STRDEX_SECTION_BASE_RVA + offset),
 		lambda string: string.encode("utf-8") + b"\x00"
 	)
