@@ -255,7 +255,13 @@ class MainStrindexGUI(BaseStrindexGUI):
 	def __init__(self):
 		signal.signal(signal.SIGINT, signal.SIG_DFL)
 
-		self.app = QtWidgets.QApplication([sys.argv[0], "-platform", "xcb"])
+		args = sys.argv
+
+		if sys.platform == "linux":
+			args += ["-platform", "xcb;wayland"]
+
+		self.app = QtWidgets.QApplication(args)
+
 		self.app.setApplicationName("Strindex")
 		self.app.setApplicationVersion(strindex.__version__)
 		self.app.setOrganizationName("zWolfrost")
