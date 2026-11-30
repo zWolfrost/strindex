@@ -218,8 +218,8 @@ class StrindexSettings:
 		return [bytes.fromhex(bytes_hex_str) for bytes_hex_str in bytes_hex_list]
 
 	@staticmethod
-	def handle_ranges(ranges: list[str]) -> list[tuple[int, int]]:
-		parsed_ranges = []
+	def handle_ranges(ranges: list[str]) -> list[range]:
+		parsed_ranges: list[range] = []
 		for range_str in ranges:
 			if range_str == "":
 				continue
@@ -233,7 +233,14 @@ class StrindexSettings:
 			if beg > end:
 				raise ValueError(f"Invalid range: {range_str}. Start must be less than or equal to end.")
 			parsed_ranges.append(range(beg, end))
-		return parsed_ranges
+
+		ranges_sorted = sorted(parsed_ranges, key=lambda r: r.start)
+
+		for i in range(len(ranges_sorted) - 1):
+			if ranges_sorted[i].stop > ranges_sorted[i+1].start:
+				raise ValueError("One or more ranges overlap.")
+
+		return ranges_sorted
 
 	def clean_string(self, string: str) -> str:
 		return re.sub(self.clean_pattern, "", string)

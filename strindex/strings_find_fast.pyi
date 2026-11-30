@@ -4,4 +4,7 @@ def strings_find_fast(
 		min_length: int,
 		ranges: list[tuple[int, int]]
 	) -> list[tuple[str, int, int]]:
-	""" Find UTF-8 strings separated by a byte separator. """
+	"""
+	Find UTF-8 strings separated by a byte separator.
+	Ranges must be sorted by start and non-overlapping.
+	"""
