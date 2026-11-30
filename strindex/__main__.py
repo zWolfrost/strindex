@@ -5,6 +5,7 @@
 
 # nuitka-project-if: {OS} == "Windows":
 #   nuitka-project: --mode=onefile
+#   nuitka-project: --include-windows-runtime-dlls=yes
 #   nuitka-project: --output-filename=strindex-v{STRINDEX_VERSION}-win.exe
 #   nuitka-project: --windows-console-mode=hide
 #   nuitka-project: --windows-icon-from-ico=assets/icon.ico

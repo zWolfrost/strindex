@@ -490,7 +490,7 @@ def main(sysargs=None):
 		args = get_parser().parse_args(sysargs)
 
 		Print.quiet_mode = args.quiet
-		Print.color_mode = sys.stdout.isatty()
+		Print.color_mode = sys.stdout and sys.stdout.isatty()
 
 		if "help" in args.whitelist:
 			help_whitelist()
