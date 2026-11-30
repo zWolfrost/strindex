@@ -1,12 +1,19 @@
 # nuitka-project: --product-name=strindex
+# nuitka-project: --company-name=zWolfrost
 # nuitka-project-set: STRINDEX_VERSION = __import__("strindex").__version__
 # nuitka-project: --product-version={STRINDEX_VERSION}
-# nuitka-project-if: {OS} == "Windows":
-#   nuitka-project: --output-filename=strindex-v{STRINDEX_VERSION}-win.exe
-# nuitka-project-else:
-#   nuitka-project: --output-filename=strindex-v{STRINDEX_VERSION}-linux.bin
 
-# nuitka-project: --mode=onefile
+# nuitka-project-if: {OS} == "Windows":
+#   nuitka-project: --mode=onefile
+#   nuitka-project: --output-filename=strindex-v{STRINDEX_VERSION}-win.exe
+#   nuitka-project: --windows-console-mode=hide
+#   nuitka-project: --windows-icon-from-ico=assets/icon.ico
+# nuitka-project-else:
+#   nuitka-project: --mode=app-dist
+#   nuitka-project: --linux-create-installer
+#   nuitka-project: --linux-installer-output=strindex-v{STRINDEX_VERSION}-linux.AppImage
+#   nuitka-project: --linux-app-icon=assets/icon.png
+#   nuitka-project: --linux-app-license=MIT
 
 # nuitka-project: --enable-plugin=pyside6
 # nuitka-project: --noinclude-qt-plugins=egldeviceintegrations,iconengines,imageformats
@@ -22,9 +29,6 @@
 
 # nuitka-project: --nofollow-import-to=lingua
 # nuitka-project: --nofollow-import-to=language_tool_python
-
-# nuitka-project: --windows-console-mode=hide
-# nuitka-project: --windows-icon-from-ico=assets/icon.ico
 
 import sys
 

@@ -167,3 +167,6 @@ tests/data/*
 !tests/data/locres_strindex.txt
 !tests/data/kz_exe.gz
 !tests/data/rtu_strindex.txt
+
+*.AppImage
+*.exe
