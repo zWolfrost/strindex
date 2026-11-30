@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "strindex"
 version = "5.2.0"
-description = "A command line utility program that can extract, list and patch back the strings embedded in a few supported filetypes."
+description = "A command line utility program that can extract, modify and patch back the strings embedded in a few supported filetypes."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"

@@ -3,7 +3,7 @@
 [![GitHub downloads](https://img.shields.io/github/downloads/zWolfrost/strindex/total?label=GitHub%20downloads)](https://github.com/zWolfrost/strindex/releases/latest)
 [![license](https://img.shields.io/github/license/zWolfrost/strindex)](LICENSE)
 
-A command line utility program (with GUI support) that can extract, list and patch back (replace) the strings (and other datatypes) embedded in a few supported filetypes.
+A command line utility program (with GUI support) that can extract, modify and patch back (replace) the strings (and other datatypes) embedded in a few supported filetypes.
 
 It's useful to change the text of a binary file without having to recompile it; for example, to translate it into another language.
 
