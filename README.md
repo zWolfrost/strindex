@@ -3,7 +3,7 @@
 [![GitHub downloads](https://img.shields.io/github/downloads/zWolfrost/strindex/total?label=GitHub%20downloads)](https://github.com/zWolfrost/strindex/releases/latest)
 [![license](https://img.shields.io/github/license/zWolfrost/strindex)](LICENSE)
 
-A command line utility program (with GUI support) that allows you to easily extract, list and patch (replace) the strings (and other binaries) embedded in a few filetypes.
+A command line utility program (with GUI support) that can extract, list and patch back (replace) the strings (and other datatypes) embedded in a few supported filetypes.
 
 It's useful to change the text of a binary file without having to recompile it; for example, to translate it into another language.
 
@@ -17,7 +17,7 @@ It features various built-in features to help with translation, such as spellche
 - PE files (".exe", ".dll"...) *(direct pointers only!)*
 - Gamemaker data files ("data.win")
 - Unreal Engine localization files (".locres")
-- Any binary file, if using force mode*...
+- Technically any binary file, if using force mode*...
 
 **Force mode doesn't allow the replaced strings to be bigger in length than the original strings.*
 
@@ -29,7 +29,7 @@ Alternatively, the [releases tab](https://github.com/zWolfrost/strindex/releases
 ## Usage
 You can run the program with the command `strindex <action> <input file(s)> [arguments]`.
 
-`strindex -h` will show more information about the available actions and arguments.
+`strindex -h` will show detailed information about the available actions and arguments.
 
 *Most notably*, the program supports the following actions:
 - `create`: Create a list of string replacement instructions (a strindex) extracted from a binary file. Use `-f` to enable "force" mode, and replace strings at the same offset they were found. Use `-D` to create a strindex that uses the original strings as references (dynamic pointers), instead of offsets (fixed pointers).
