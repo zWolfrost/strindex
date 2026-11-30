@@ -437,18 +437,18 @@ class CreateGUI(BaseStrindexGUI):
 			callback=lambda
 				file, min_length, prefix, suffix, ranges, whitelists,
 				force_mode, dynamic, reference, minimal, comment:
-			strindex.core.create(file, None, StrindexSettings(
-				_dynamic = dynamic,
-				_references = reference,
-				_minimal = minimal,
-				_comment = comment,
-				force_mode = force_mode,
-				min_length = min_length if min_length else 3,
-				prefix_bytes = prefix.split(",") if prefix else [],
-				suffix_bytes = suffix.split(",") if suffix else [],
-				ranges = ranges.split(",") if ranges else [],
-				whitelist = whitelists.split(",") if whitelists else []
-			))
+				strindex.core.create(file, None, StrindexSettings(
+					_dynamic = dynamic,
+					_references = reference,
+					_minimal = minimal,
+					_comment = comment,
+					force_mode = force_mode,
+					min_length = min_length if min_length else 3,
+					prefix_bytes = prefix.split(",") if prefix else [],
+					suffix_bytes = suffix.split(",") if suffix else [],
+					ranges = ranges.split(",") if ranges else [],
+					whitelist = whitelists.split(",") if whitelists else []
+				))
 		)
 		self.create_padding(1)
 
