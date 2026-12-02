@@ -36,16 +36,27 @@ class PEFileWrapper(pefile.PE):
 				"You might want to extract the embedded files first."
 			)
 
-		self.__data__ = bytearray(data)
+		self.__data__ = bytearray(self.__data__)
 
 
-	def get_new_section_rva(self) -> int:
-		""" Returns the base rva for a possibly new PE section. """
-		new_section_base_rva = self.sections[-1].VirtualAddress + self.sections[-1].Misc_VirtualSize
-		virtual_size_remainder = self.sections[-1].Misc_VirtualSize % self.OPTIONAL_HEADER.SectionAlignment
-		if virtual_size_remainder != 0:
-			new_section_base_rva += self.OPTIONAL_HEADER.SectionAlignment - virtual_size_remainder
-		return new_section_base_rva
+	@staticmethod
+	def _align_up(value: int, alignment: int) -> int:
+		""" Rounds value up to the next multiple of alignment (which must be a power of two). """
+		return (value + alignment - 1) & ~(alignment - 1)
+
+
+	def get_next_section_rva(self) -> int:
+		""" Returns the RVA where a new PE section would start. """
+		return self._align_up(self.OPTIONAL_HEADER.SizeOfImage, self.OPTIONAL_HEADER.SectionAlignment)
+
+	def get_next_section_va(self) -> int:
+		""" Returns the VA where a new PE section would start. """
+		return self.get_next_section_rva() + self.OPTIONAL_HEADER.ImageBase
+
+	def get_va_from_offset(self, offset: int) -> int:
+		""" Returns the VA of the specified offset. """
+		va = self.get_rva_from_offset(offset)
+		return va + self.OPTIONAL_HEADER.ImageBase if va is not None else None
 
 
 	def add_header_space(self):
@@ -110,7 +121,8 @@ class PEFileWrapper(pefile.PE):
 			if section.PointerToRawData:
 				section.PointerToRawData += self.OPTIONAL_HEADER.FileAlignment
 
-	def add_section(self, Name: bytes, Data: bytes, Characteristics=0xE00000E0):
+
+	def add_section(self, name: bytes, data: bytes, characteristics: int) -> None:
 		"""
 			Tested with pefile 1.2.10-123 on 32bit PE executable files.
 			An implementation to push a section header to the section table of a PE file.
@@ -127,12 +139,12 @@ class PEFileWrapper(pefile.PE):
 				"and the size of the sections list of pefile don't match."
 			)
 
-		if len(Name) > 8:
+		if len(name) > 8:
 			raise ValueError("The name is too long for a section.")
 
-		if (len(Data) % self.OPTIONAL_HEADER.FileAlignment) != 0:
+		if (len(data) % self.OPTIONAL_HEADER.FileAlignment) != 0:
 			# Padding the data of the section.
-			Data += b"\x00" * (self.OPTIONAL_HEADER.FileAlignment - (len(Data) % self.OPTIONAL_HEADER.FileAlignment))
+			data += b"\x00" * (self.OPTIONAL_HEADER.FileAlignment - (len(data) % self.OPTIONAL_HEADER.FileAlignment))
 
 		section_table_offset = (
 			self.DOS_HEADER.e_lfanew + 4 + self.FILE_HEADER.sizeof() + self.FILE_HEADER.SizeOfOptionalHeader
@@ -142,38 +154,41 @@ class PEFileWrapper(pefile.PE):
 		# for an additional section header. Besides that it's checked if the 0x28 bytes
 		# (size of one section header) after the last current section header are filled
 		# with nulls / are free to use.
-		_num_sections = self.FILE_HEADER.NumberOfSections
+		slot_offset = section_table_offset + self.FILE_HEADER.NumberOfSections * 0x28
 		if (
-			self.OPTIONAL_HEADER.SizeOfHeaders < section_table_offset + (_num_sections + 1) * 0x28 or
-			not all(char == b"\x00" for char in self.get_data(section_table_offset + _num_sections * 0x28, 0x28))
+			self.OPTIONAL_HEADER.SizeOfHeaders < slot_offset + 0x28 or
+			any(self.__data__[slot_offset:slot_offset + 0x28])
 		):
-			# Checking if more space can be added.
-			if self.OPTIONAL_HEADER.SizeOfHeaders < self.sections[0].VirtualAddress:
+			if (
+				self.OPTIONAL_HEADER.SizeOfHeaders + self.OPTIONAL_HEADER.FileAlignment <=
+				min(s.VirtualAddress for s in self.sections)
+			):
 				self.add_header_space()
 			else:
 				raise ValueError("No more space can be added for the section header.")
 
-		# The validity check of RawAddress is done after space for a new section header may
-		# have been added because if space had been added the PointerToRawData of the previous
-		# section would have changed.
-		RawAddress = self.sections[-1].PointerToRawData + self.sections[-1].SizeOfRawData
+		# The new section goes after everything else in the file (including any overlay),
+		# so existing appended data doesn't shift.
+		raw_address = self._align_up(len(self.__data__), self.OPTIONAL_HEADER.FileAlignment)
+		self.__data__.extend(b"\x00" * (raw_address - len(self.__data__)))
+		self.__data__.extend(data)
 
-		# Appending the data of the new section to the file.
-		self.__data__[RawAddress:RawAddress] = Data
-
-		section_offset = section_table_offset + self.FILE_HEADER.NumberOfSections * 0x28
+		# The security directory is cleared to avoid issues with signature verification.
+		security = self.OPTIONAL_HEADER.DATA_DIRECTORY[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_SECURITY"]]
+		security.VirtualAddress = 0
+		security.Size = 0
 
 		# Manually writing the data of the section header to the file.
-		self.set_bytes_at_offset(section_offset, Name)
-		self.set_dword_at_offset(section_offset + 0x08, len(Data))
-		self.set_dword_at_offset(section_offset + 0x0C, self.get_new_section_rva())
-		self.set_dword_at_offset(section_offset + 0x10, len(Data))
-		self.set_dword_at_offset(section_offset + 0x14, RawAddress)
-		self.set_dword_at_offset(section_offset + 0x18, 0x00000000)
-		self.set_dword_at_offset(section_offset + 0x1C, 0x00000000)
-		self.set_word_at_offset(section_offset + 0x20, 0x0000)
-		self.set_word_at_offset(section_offset + 0x22, 0x0000)
-		self.set_dword_at_offset(section_offset + 0x24, Characteristics)
+		self.set_bytes_at_offset(slot_offset, name)
+		self.set_dword_at_offset(slot_offset + 0x08, len(data))
+		self.set_dword_at_offset(slot_offset + 0x0C, self.get_next_section_rva())
+		self.set_dword_at_offset(slot_offset + 0x10, len(data))
+		self.set_dword_at_offset(slot_offset + 0x14, raw_address)
+		self.set_dword_at_offset(slot_offset + 0x18, 0x00000000)
+		self.set_dword_at_offset(slot_offset + 0x1C, 0x00000000)
+		self.set_word_at_offset( slot_offset + 0x20, 0x0000)
+		self.set_word_at_offset( slot_offset + 0x22, 0x0000)
+		self.set_dword_at_offset(slot_offset + 0x24, characteristics)
 
 		self.FILE_HEADER.NumberOfSections += 1
 
@@ -181,7 +196,10 @@ class PEFileWrapper(pefile.PE):
 		self.parse_sections(section_table_offset)
 
 		# SizeOfImage = ((VirtualAddress + VirtualSize) of the new last section)
-		self.OPTIONAL_HEADER.SizeOfImage = self.sections[-1].VirtualAddress + self.sections[-1].Misc_VirtualSize
+		self.OPTIONAL_HEADER.SizeOfImage = self._align_up(
+			self.sections[-1].VirtualAddress + self.sections[-1].Misc_VirtualSize,
+			self.OPTIONAL_HEADER.SectionAlignment
+		)
 
 		self.OPTIONAL_HEADER.SizeOfCode = 0
 		self.OPTIONAL_HEADER.SizeOfInitializedData = 0
@@ -205,14 +223,7 @@ class PEFileWrapper(pefile.PE):
 		""" Checks if a section with the specified name exists. """
 		return any(sect.Name == section_name.ljust(8, b"\x00") for sect in self.sections)
 
-
-	def get_rva_from_offset(self, offset: int) -> int:
-		""" Returns the RVA of the specified offset. """
-		rva = super().get_rva_from_offset(offset)
-		return rva + self.OPTIONAL_HEADER.ImageBase if rva else None
-
-
-	def get_section_range(self, section_name: bytes) -> range:
+	def get_section_range(self, section_name: bytes) -> range | None:
 		""" Returns the start and end offset of the specified section. """
 		for sect in self.sections:
 			if sect.Name == section_name.ljust(8, b"\x00"):
@@ -232,7 +243,7 @@ def create(data: FileBuffer, strindex: Strindex) -> Strindex:
 
 	return data.create_pointers_macro(
 		strindex,
-		lambda offset: data.from_int(pe.get_rva_from_offset(offset))
+		lambda offset: data.from_int(pe.get_va_from_offset(offset))
 	)
 
 
@@ -245,16 +256,16 @@ def patch(data: FileBuffer, strindex: Strindex) -> FileBuffer:
 	pe = PEFileWrapper(data)
 	data.byte_length = pe.byte_length
 
-	STRDEX_SECTION_BASE_RVA = pe.get_new_section_rva() + pe.OPTIONAL_HEADER.ImageBase
+	STRDEX_SECTION_BASE_VA = pe.get_next_section_va()
 
 	new_data = data.patch_pointers_macro(
 		strindex,
-		lambda offset: data.from_int(pe.get_rva_from_offset(offset)),
-		lambda offset: data.from_int(STRDEX_SECTION_BASE_RVA + offset),
+		lambda offset: data.from_int(pe.get_va_from_offset(offset)),
+		lambda offset: data.from_int(STRDEX_SECTION_BASE_VA + offset),
 		lambda string: string.encode("utf-8") + b"\x00"
 	)
 
 	pe.__data__ = bytearray(data)
-	pe.add_section(Name=SECTION_NAME, Data=new_data, Characteristics=0xF0000040)
+	pe.add_section(name=SECTION_NAME, data=new_data, characteristics=0xF0000040)
 
 	return FileBuffer(pe.write())

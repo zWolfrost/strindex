@@ -684,8 +684,7 @@ class FileBuffer(bytearray):
 		if len(search_lst_safe) > 10**6:
 			Print.warning(
 				"The search list is very large!\n"
-				"This may take a bit to process;\n"
-				"consider increasing the minimum string length."
+				"This may take a bit to process..."
 			)
 
 		search_lst_full: list[bytes] = []

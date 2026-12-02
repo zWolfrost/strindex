@@ -155,15 +155,15 @@ def test_create_locres(mole_locres_strindex_full_fixed: Strindex):
 def test_patch_pe(kz_pe_strindex_full_fixed: Strindex, kz_pe_strindex_part_fixed: Strindex):
 	with temp_open() as temp_strindex, temp_open() as temp_file:
 		strindex.core.patch(get_file_path("Katana ZERO.exe"), get_file_path("kz_exe.gz"), temp_file.name)
-		assert get_file_hash(temp_file.name) == "d3eed884"
+		assert get_file_hash(temp_file.name) == "bbb584b4"
 
 		kz_pe_strindex_full_fixed.write(temp_strindex.name)
 		strindex.core.patch(get_file_path("Katana ZERO.exe"), temp_strindex.name, temp_file.name)
-		assert get_file_hash(temp_file.name) == "cf351621"
+		assert get_file_hash(temp_file.name) == "19c53dfe"
 
 		kz_pe_strindex_part_fixed.write(temp_strindex.name)
 		strindex.core.patch(get_file_path("Katana ZERO.exe"), temp_strindex.name, temp_file.name)
-		assert get_file_hash(temp_file.name) == "f7546be9"
+		assert get_file_hash(temp_file.name) == "cb29b02d"
 
 def test_patch_pe_external():
 	with temp_open() as temp_strindex, temp_open() as temp_file_in, temp_open() as temp_file_out:
@@ -174,7 +174,7 @@ def test_patch_pe_external():
 
 		strindex.core.patch(get_file_path("rtu_v2_NFB.exe"), temp_strindex.name, temp_file_out.name)
 
-		assert get_file_hash(temp_file_out.name) == "7c6574dc"
+		assert get_file_hash(temp_file_out.name) == "1cab35d4"
 
 def test_patch_iff(ut_iff_strindex_part_fixed: Strindex):
 	with temp_open() as temp_strindex, temp_open() as temp_file:
