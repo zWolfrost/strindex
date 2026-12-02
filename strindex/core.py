@@ -40,16 +40,15 @@ def patch(binary_filepath: str, strindex_filepath: str, binary_patched_filepath:
 
 	Progress.init_global_instance(6)
 
-	binary_buffer = FileBuffer.read(binary_filepath)
+	data = FileBuffer.read(binary_filepath)
 	strindex = Strindex.read(strindex_filepath)
 
-	backup_filepath = binary_filepath + binary_buffer.hash_backup_suffix
+	backup_filepath = binary_filepath + data.hash_backup_suffix
 
 	if Path(backup_filepath).exists():
 		Print.info("Detected backup file, patching that one instead.")
 		data = FileBuffer.read(backup_filepath)
 	else:
-		data = binary_buffer
 		Progress.global_instance()
 
 	data = ModuleWrapper.detect_from_data(data).patch(data, strindex)
@@ -98,8 +97,16 @@ def update(
 	strindex_updated_filepath = strindex_updated_filepath or edit_extension(strindex_filepath, "_updated.txt")
 
 	data = FileBuffer.read(binary_filepath)
-
 	strindex = Strindex.read(strindex_filepath)
+
+	backup_filepath = binary_filepath + data.hash_backup_suffix
+
+	if Path(backup_filepath).exists():
+		Print.info("Detected backup file, updating using that one instead.")
+		data = FileBuffer.read(backup_filepath)
+	else:
+		Progress.global_instance()
+
 	strindex_updated = ModuleWrapper.detect_from_data(data).create(data, strindex.settings)
 
 	no_pointers_count = 0
