@@ -18,7 +18,7 @@ SECTION_NAME = b".strdex"
 
 
 class PEFileWrapper(pefile.PE):
-	def __init__(self, data: FileBuffer):
+	def __init__(self, data: bytearray):
 		try:
 			super().__init__(data=bytes(data), fast_load=True)
 		except pefile.PEFormatError as e:
@@ -53,7 +53,7 @@ class PEFileWrapper(pefile.PE):
 		""" Returns the VA where a new PE section would start. """
 		return self.get_next_section_rva() + self.OPTIONAL_HEADER.ImageBase
 
-	def get_va_from_offset(self, offset: int) -> int:
+	def get_va_from_offset(self, offset: int) -> int | None:
 		""" Returns the VA of the specified offset. """
 		va = self.get_rva_from_offset(offset)
 		return va + self.OPTIONAL_HEADER.ImageBase if va is not None else None
@@ -163,6 +163,7 @@ class PEFileWrapper(pefile.PE):
 				self.OPTIONAL_HEADER.SizeOfHeaders + self.OPTIONAL_HEADER.FileAlignment <=
 				min(s.VirtualAddress for s in self.sections)
 			):
+				Print.debug("Not enough space for a new section header; adding space.")
 				self.add_header_space()
 			else:
 				raise ValueError("No more space can be added for the section header.")

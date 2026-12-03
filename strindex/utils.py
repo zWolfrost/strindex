@@ -677,33 +677,31 @@ class FileBuffer(bytearray):
 		if not suffixes:
 			suffixes = [b""]
 
-		search_lst_safe = [s.encode("utf-8") if isinstance(s, str) else s for s in search_lst if s is not None]
+		combination_count = len(prefixes) * len(suffixes)
 
-		Print.debug(f"Created search list with {len(search_lst_safe)} x {len(prefixes) * len(suffixes)} strings.")
-
-		if len(search_lst_safe) > 10**6:
+		if len(search_lst) * combination_count > 10**6:
 			Print.warning(
 				"The search list is very large!\n"
 				"This may take a bit to process..."
 			)
 
 		search_lst_full: list[bytes] = []
-		search_lst_prefix_length: list[int] = []
 		search_lst_indices: list[list[int]] = []
-		for search_string in search_lst_safe:
+		for search_string in search_lst:
 			search_string_lst = []
 			for prefix in prefixes:
 				for suffix in suffixes:
 					search_lst_full.append(prefix + search_string + suffix)
-					search_lst_prefix_length.append(len(prefix))
 					search_lst_indices.append(search_string_lst)
+
+		Print.debug(f"Created search list with {len(search_lst)} x {combination_count} strings.")
 
 		ac = BytesAhoCorasick(search_lst_full, implementation=Implementation.ContiguousNFA)
 
 		for i, start, _ in ac.find_matches_as_indexes(self, overlapping=True):
-			search_lst_indices[i].append(start + search_lst_prefix_length[i])
+			search_lst_indices[i].append(start + len(prefixes[(i % combination_count) // len(suffixes)]))
 
-		return search_lst_indices[::len(prefixes) * len(suffixes)]
+		return search_lst_indices[::combination_count]
 
 	# Shorthands
 	def get(self, byte_length: int | None = None) -> bytes:
