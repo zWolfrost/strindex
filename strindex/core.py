@@ -422,8 +422,7 @@ def get_parser() -> argparse.ArgumentParser:
 	)
 
 	parser.description = (
-		"A command line utility that allows you to easily\n"
-		"extract, list and patch the strings embedded in a few binary filetypes.\n\n"
+		strindex.__description__ + "\n\n" +
 		"\033[1m\033[34mactions:\033[0m\n" +
 		"\n".join(
 			(f"  \033[1m\033[36m{action.__name__: <12}\033[0m"

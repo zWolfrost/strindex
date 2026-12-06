@@ -372,9 +372,12 @@ class MainStrindexGUI(BaseStrindexGUI):
 	def keyPressEvent(self, event: QtGui.QKeyEvent):
 		if event.key() == QtCore.Qt.Key.Key_F1:
 			self.show_message(
-				"Strindex is a program that allows you to easily "
-				"extract, list and patch (replace) the strings embedded in a few binary filetypes.\n\n"
-				"You can hover your mouse over most elements to see a tooltip explaining their purpose.",
+				strindex.__description__ + "\n\n" +
+				"You can hover your mouse over most elements to see a tooltip explaining their purpose.\n\n"
+				"As a general rule, the *create* tab is used to extract strings from a binary file, "
+				'which will be listed in a strindex file (".txt" extension).\n'
+				"After modifying the strings in the strindex file, "
+				"the *patch* tab is used to patch them back into the binary file.",
 				QtWidgets.QMessageBox.Icon.Information
 			)
 
