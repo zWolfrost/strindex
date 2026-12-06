@@ -7,7 +7,7 @@
 #   nuitka-project: --mode=onefile
 #   nuitka-project: --include-windows-runtime-dlls=yes
 #   nuitka-project: --output-filename=strindex-v{STRINDEX_VERSION}-win.exe
-#   nuitka-project: --windows-console-mode=hide
+#   nuitka-project: --windows-console-mode=disable
 #   nuitka-project: --windows-icon-from-ico=assets/icon.ico
 # nuitka-project-else:
 #   nuitka-project: --mode=app-dist
