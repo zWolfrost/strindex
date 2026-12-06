@@ -453,21 +453,24 @@ class Strindex:
 		with Path(filepath).open("rb") as f:
 			is_gzipped = (f.read(2) == b"\x1f\x8b")
 
-		with (
-			gzip.open(filepath, "rt", encoding="utf-8", newline=None) if is_gzipped
-				else Path(filepath).open("r", encoding="utf-8", newline=None)
-		) as f:
-			full_header = ""
-			while line := f.readline():
-				if line.startswith(Strindex.POINTERS_PREFIX):
+		try:
+			with (
+				gzip.open(filepath, "rt", encoding="utf-8", newline=None) if is_gzipped
+					else Path(filepath).open("r", encoding="utf-8", newline=None)
+			) as f:
+				full_header = ""
+				while line := f.readline():
+					if line.startswith(Strindex.POINTERS_PREFIX):
+						strindex.parse_body_line(line)
+						break
+					full_header += line
+
+				strindex.settings = StrindexSettings.toml_parse(full_header)
+
+				while line := f.readline():
 					strindex.parse_body_line(line)
-					break
-				full_header += line
-
-			strindex.settings = StrindexSettings.toml_parse(full_header)
-
-			while line := f.readline():
-				strindex.parse_body_line(line)
+		except UnicodeDecodeError as e:
+			raise ValueError(f"Error decoding strindex file:\n{filepath}") from e
 
 		if strindex.strings and strindex.strings[-1] is None:
 			strindex.delete_index(-1)

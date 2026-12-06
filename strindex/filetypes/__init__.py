@@ -32,8 +32,8 @@ class ModuleWrapper:
 	NO_MODULE_WARNING = (
 		"This file type has no associated module,\n"
 		"or the required libraries to handle it are not installed.\n"
-		"You can use the --force flag to enable force mode\n"
-		"and attempt to extract strings from the file anyway."
+		"You can use the --force-mode flag on creation to enable force mode,\n"
+		"and attempt to extract & patch strings in this file anyway."
 	)
 
 	DYNAMIC_MODE_WARNING = (
