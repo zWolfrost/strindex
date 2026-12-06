@@ -291,7 +291,7 @@ class MainStrindexGUI(BaseStrindexGUI):
 
 	def set_custom_size(self):
 		if hasattr(self, "tab_widget"):
-			# We assume self.tab_widget.widget(0) is the tallest tab!
+			# HACK: It is assumed that self.tab_widget.widget(0) is the tallest tab!
 			height_hint = self.tab_widget.currentWidget().sizeHint().height() + (
 				self.sizeHint().height() - self.tab_widget.widget(0).sizeHint().height()
 			)
@@ -341,7 +341,7 @@ class MainStrindexGUI(BaseStrindexGUI):
 
 		self.setWindowTitle("Strindex")
 
-		# HACK
+		# HACK: Embedding the icon to avoid packaging issues
 		ICON_BASE64 = (
 			"iVBORw0KGgoAAAANSUhEUgAAAIAAAACAAgMAAAC+UIlYAAAADFBMVEX///+gn59lZWUwMDAr76IDAAAAAXRSTlMAQObYZgAAA0RJREFUeNq"
 			"FlzFy2zAQRanxqHCVykfQEdLrCCz4Ac8wM0ifgkegL8FLOEWOQF0CVWoWSZMKhQpwI5AUIHAX9h9V9hvu4x9RXFRZvgDApSrmhCXfq0KO2F"

@@ -20,8 +20,9 @@ def patch(data: FileBuffer, strindex: Strindex) -> FileBuffer:
 	strindex_original, _ = strindex.get_type_pointers(Strindex.Type.DYNAMIC)
 	strindex.normalize_to_fixed([[p] for p in data.strings_search_ordered(strindex_original)], strindex_original)
 
-	for string, offset in zip(strindex.strings, strindex.pointers, strict=True):
-		data.cursor = offset[0]
-		data.replace_string(string)
+	for string, offsets in zip(strindex.strings, strindex.pointers, strict=True):
+		for offset in offsets:
+			data.cursor = offset
+			data.replace_string(string)
 
 	return data

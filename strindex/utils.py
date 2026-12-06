@@ -179,7 +179,7 @@ class StrindexSettings:
 		except Exception as e:
 			raise ValueError(f"Error parsing Strindex TOML header:\n{e}") from e
 
-	def toml_dumps(self) -> str: # HACK
+	def toml_dumps(self) -> str: # HACK: Better not to require tomli-w just for this
 		""" Dumps the settings to a TOML string. """
 
 		def formatter(val):
@@ -290,6 +290,16 @@ class Strindex:
 	external: dict[str, bytes]
 
 
+	def __init__(self):
+		self.settings = StrindexSettings()
+
+		self.types = []
+		self.pointers = []
+		self.strings = []
+
+		self.external = {}
+
+
 	class Type:
 		FIXED = 1
 		DYNAMIC = 2
@@ -313,7 +323,7 @@ class Strindex:
 	}
 	_UNESCAPE_RE = re.compile(r"\\([\\tnr])")
 	@staticmethod
-	def unescape_ctrl(string: str) -> str: # HACK
+	def unescape_ctrl(string: str) -> str: # HACK: Ugly but works fast
 		return Strindex._UNESCAPE_RE.sub(lambda m: Strindex._UNESCAPE_DICT[m.group(1)], string)
 
 	_ESCAPE_MAP = str.maketrans({
@@ -323,7 +333,7 @@ class Strindex:
 		"\r": r"\r",
 	})
 	@staticmethod
-	def escape_ctrl(string: str) -> str: # HACK
+	def escape_ctrl(string: str) -> str: # HACK: Ugly but works fast
 		return string.translate(Strindex._ESCAPE_MAP)
 
 
@@ -366,15 +376,6 @@ class Strindex:
 				ids.append(pointers[0])
 		return ids
 
-
-	def __init__(self):
-		self.settings = StrindexSettings()
-
-		self.types = []
-		self.pointers = []
-		self.strings = []
-
-		self.external = {}
 
 	def parse_body_line(self, line: str):
 		try:

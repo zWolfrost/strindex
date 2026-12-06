@@ -39,7 +39,7 @@ def encode_string(data: FileBuffer, string: str, length: int) -> bytes:
 	return data_encoded
 
 
-def detect_meta_length(data: FileBuffer, offset: int) -> tuple[bytes, int]: # HACK
+def detect_meta_length(data: FileBuffer, offset: int) -> tuple[bytes, int]: # HACK: Not tested enough
 	for i in range(6):
 		data.cursor = offset
 		if i > 0:

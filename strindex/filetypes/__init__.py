@@ -55,6 +55,7 @@ class ModuleWrapper:
 
 	@classmethod
 	def detect_from_data(cls, data: FileBuffer):
+		""" returns a ModuleWrapper instance with the correct module for the detected filetype. """
 		generic_module = cls()
 
 		for module in MODULES:
