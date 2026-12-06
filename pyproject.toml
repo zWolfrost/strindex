@@ -18,7 +18,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "ahocorasick_rs>=1.0.0",
+    "ahocorasick_rs==1.*",
     "pefile>=2024.8.26",
 ]
 
