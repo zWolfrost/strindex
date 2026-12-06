@@ -16,11 +16,11 @@
 # can be used with the [create] action to directly create a strindex filtered with those settings.
 #
 # The [create] action also supports the arguments --dynamic, --references, --minimal & --comment,
-# that modify the way the strindex is created (see the --help for more information).
+# that modify the way the strindex is created (see "strindex --help" for more information).
 #
 # Below lies an example of every setting along with a description of what it does.
 
-# The CRC32 hash of the file this strindex was created with.
+# The CRC32 hash of the file this strindex was created with (set automatically on creation).
 # Useful for many reasons; mainly to warn the user if they're patching a different file.
 hash = "b40bda78"
 
@@ -54,17 +54,17 @@ whitelist = [ "latin", "spanish", "cyrillic" ]
 
 # A table which replaces characters (or sequences of characters) in every string before patching.
 # Useful for when the program doesn't support some characters (in this case, "ìÌòÒ")
-# but you still want to be grammatically correct in the strindex body.
+# but you still prefer to be grammatically correct in the strindex body.
 patch_replace = { "ì" = "í", "Ì" = "Í", "ò" = "ó", "Ò" = "Ó" }
 
 # Pattern used by the [spellcheck] action, which removes trash characters, to spellcheck correctly.
 # In this case, this removes characters used to handle the game dialog boxes color, speed etc.
 clean_pattern = "\\[.*?\\]|\\*"
 
-# Used in the [filter] action to filter a Strindex by the detected language of the strings.
+# Used in the [filter] action to filter a strindex file by the detected language of the strings.
 source_language = "es"
 
-# Used in the [spellcheck] action to define which language are the Strindex lines translating to.
+# Used in the [spellcheck] action to define the language of the replacement lines.
 target_language = "it"
 
 # Used in the [filter] action to help identifying the languages better, giving it fewer options.
@@ -101,6 +101,7 @@ among_languages = [ "en", "ja", "ko", "de", "fr", "es", "pt", "ru", "zh" ]
 # What's important is that each pointer represents a different "reference" of that same string,
 # and deleting a pointer (or, like in METHOD TWO, setting one to "-"),
 # will make the program skip the reallocation of that one "reference".
+
 
 # WARNING: The control characters "\t", "\n" and "\r" (and "\" by itself) are *ESCAPED*
 # in the strindex body, and will be *UNESCAPED* when the strindex is read by the program.
