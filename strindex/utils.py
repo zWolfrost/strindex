@@ -440,7 +440,7 @@ class Strindex:
 			pointer_str + "\n" +
 			(f"## {escaped_string}\n" if self.settings._references else "") +
 			("#" if self.settings._comment else "") +
-			Strindex.STRING_PREFIX + escaped_string +
+			(Strindex.EXTERNAL_PREFIX if escaped_string in self.external else Strindex.STRING_PREFIX) + escaped_string +
 			("\n" if self.settings._minimal else "\n\n")
 		)
 
