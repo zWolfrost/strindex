@@ -255,7 +255,7 @@ class MainStrindexGUI(BaseStrindexGUI):
 	def __init__(self):
 		signal.signal(signal.SIGINT, signal.SIG_DFL)
 
-		args = sys.argv
+		args = list(sys.argv)
 
 		if sys.platform == "linux":
 			args += ["-platform", "xcb;wayland"]
