@@ -124,6 +124,8 @@ class ModuleWrapper:
 	@force_module_override(lambda _, strindex: strindex.settings.force_mode)
 	def patch(self, data: FileBuffer, strindex: Strindex) -> FileBuffer:
 		""" Patches the file data with the Strindex object. """
+		strindex.fetch_external()
+
 		if strindex.settings.hash and strindex.settings.hash != data.hash:
 			Print.warning("CRC32 hash does not match the one the strindex was created for.\nYou may encounter issues.")
 

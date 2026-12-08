@@ -479,15 +479,6 @@ class Strindex:
 		if not allow_empty and strindex.count == 0:
 			raise ValueError("The strindex file has no entries.")
 
-		for ext_path in strindex.external:
-			for ext_root in (Path.cwd(), Path(filepath).parent):
-				full_ext_path = ext_root / Path(ext_path)
-				if full_ext_path.is_file():
-					strindex.external[ext_path] = full_ext_path.read_bytes()
-					break
-			else:
-				raise FileNotFoundError(f"External file not found: {ext_path}")
-
 		strindex.assert_data()
 
 		return strindex
@@ -530,6 +521,19 @@ class Strindex:
 
 			f.seek(max(f.tell() - 1, 0))
 			f.truncate()
+
+	def fetch_external(self):
+		for ext_path in self.external:
+			if self.external[ext_path] is not None:
+				continue
+
+			for ext_root in (Path.cwd(),):
+				full_ext_path = ext_root / Path(ext_path)
+				if full_ext_path.is_file():
+					self.external[ext_path] = full_ext_path.read_bytes()
+					break
+			else:
+				raise FileNotFoundError(f"External file not found:\n{ext_path}")
 
 	def normalize_to_fixed(self, full_lst_offsets: list[int], full_lst_strings: list[str]):
 		""" Converts dynamic strings to fixed strings and deletes them if necessary. """
