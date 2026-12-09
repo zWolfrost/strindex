@@ -398,7 +398,7 @@ def gui() -> None:
 			'Please install the "PySide6" package (pip install pyside6) to use this feature.'
 		) from None
 
-	sys.exit(MainStrindexGUI().exec())
+	MainStrindexGUI().exec_and_exit()
 
 
 

@@ -79,27 +79,30 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 				parsed_args.extend(BaseStrindexGUI.parse_widgets(arg.children()))
 		return parsed_args
 
-	def create_file_selection(self, line_text: str, button_text: str = "Browse files"):
-		file_select = self.create_lineedit(line_text)
-		file_browse = self.create_button(
+	def create_selection(self, line_text: str, button_text: str, browse_callback: Callable):
+		line_select = self.create_lineedit(line_text)
+		browse_button = self.create_button(
 			button_text,
-			lambda: self.browse_files(file_select, "Select File", "All Files (*)")
+			lambda: line_select.setText(filepath) if (filepath := browse_callback()) else None
 		)
 
-		self._required.append(file_select)
+		self._required.append(line_select)
 
-		return file_select, file_browse
+		return line_select, browse_button
+
+	def create_file_selection(self, line_text: str, button_text: str = "Browse files"):
+		return self.create_selection(
+			line_text,
+			button_text,
+			lambda: self.browse_files("Select File", "All Files (*)")
+		)
 
 	def create_strindex_selection(self, line_text: str, button_text: str = "Browse strindex"):
-		strindex_select = self.create_lineedit(line_text)
-		strindex_browse = self.create_button(
+		return self.create_selection(
+			line_text,
 			button_text,
-			lambda: self.browse_files(strindex_select, "Select Strindex", "Strindex Files (*.txt *.gz)")
+			lambda: self.browse_files("Select Strindex", "Strindex Files (*.txt *.gz)")
 		)
-
-		self._required.append(strindex_select)
-
-		return strindex_select, strindex_browse
 
 	def create_action_button(self, text: str, progress_text: str, callback: Callable) -> QtWidgets.QPushButton:
 		action_button = QtWidgets.QPushButton(text)
@@ -228,9 +231,15 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 	def create_padding(self, padding: int):
 		self._widgets += [None] * padding
 
-	def browse_files(self, line: QtWidgets.QLineEdit, caption, filter):
+	def browse_files(self, caption, filter):
 		if filepath := QtWidgets.QFileDialog.getOpenFileName(self, caption, "", filter)[0]:
-			line.setText(filepath)
+			return filepath
+		return None
+
+	def browse_directories(self, caption):
+		if dirpath := QtWidgets.QFileDialog.getExistingDirectory(self, caption, ""):
+			return dirpath
+		return None
 
 	def center_window(self):
 		target_rect = QtGui.QGuiApplication.primaryScreen().availableGeometry()
@@ -270,12 +279,12 @@ class MainStrindexGUI(BaseStrindexGUI):
 
 		self.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
 
-	def exec(self):
+	def exec_and_exit(self):
 		self.setFocus()
 		self.show()
 		self.center_window()
 
-		return self.app.exec()
+		sys.exit(self.app.exec())
 
 	def set_custom_appearance(self):
 		if sys.platform == "win32":
