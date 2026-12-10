@@ -8,20 +8,26 @@ from strindex.filetypes import ModuleWrapper
 from strindex.utils import FileBuffer, Print, Progress, Strindex, StrindexSettings
 
 
-def edit_extension(filepath: str, suffix: str) -> str:
-	path = Path(filepath)
-	return path.with_name(path.stem + suffix).resolve().as_posix()
+def append_to_path(filepath: Path, suffix: str) -> Path:
+	return filepath.with_name(filepath.name + suffix)
 
 
-def create(binary_filepath: str, strindex_filepath: str | None, settings: StrindexSettings) -> str:
+def create(
+	binary_filepath: str | Path,
+	strindex_filepath: str | Path | None,
+	settings: StrindexSettings
+) -> str:
 	"""
 	Create a list of string replacement instructions (a strindex file)
 	extracting them from a binary file.
 	"""
+	binary_filepath = Path(binary_filepath)
+	strindex_filepath = None if strindex_filepath is None else Path(strindex_filepath)
 
 	Progress.init_global_instance(4)
 
-	strindex_filepath = strindex_filepath or (binary_filepath + "_strindex.txt")
+	if strindex_filepath is None:
+		strindex_filepath = append_to_path(binary_filepath, "_strindex.txt")
 
 	data = FileBuffer.read(binary_filepath)
 
@@ -32,20 +38,27 @@ def create(binary_filepath: str, strindex_filepath: str | None, settings: Strind
 	return Print.success(f"Successfully created strindex file at\n{strindex_filepath}")
 
 
-def patch(binary_filepath: str, strindex_filepath: str, binary_patched_filepath: str | None) -> str:
+def patch(
+	binary_filepath: str | Path,
+	strindex_filepath: str | Path,
+	binary_patched_filepath: str | Path | None
+) -> str:
 	"""
 	Patch a binary file using a strindex, or, in other words,
 	replace strings in the file following the strindex instructions.
 	"""
+	binary_filepath = Path(binary_filepath)
+	strindex_filepath = Path(strindex_filepath)
+	binary_patched_filepath = None if binary_patched_filepath is None else Path(binary_patched_filepath)
 
 	Progress.init_global_instance(6)
 
 	data = FileBuffer.read(binary_filepath)
 	strindex = Strindex.read(strindex_filepath)
 
-	backup_filepath = binary_filepath + data.hash_backup_suffix
+	backup_filepath = append_to_path(binary_filepath, data.hash_backup_suffix)
 
-	if Path(backup_filepath).exists():
+	if backup_filepath.exists():
 		Print.info("Detected backup file, patching that one instead.")
 		data = FileBuffer.read(backup_filepath)
 	else:
@@ -53,9 +66,9 @@ def patch(binary_filepath: str, strindex_filepath: str, binary_patched_filepath:
 
 	data = ModuleWrapper.detect_from_data(data).patch(data, strindex)
 
-	if not binary_patched_filepath:
-		backup_filepath = backup_filepath if Path(backup_filepath).exists() else binary_filepath
-		Path(backup_filepath).replace(binary_filepath + data.hash_backup_suffix)
+	if binary_patched_filepath is None:
+		backup_filepath = backup_filepath if backup_filepath.exists() else binary_filepath
+		backup_filepath.replace(append_to_path(binary_filepath, data.hash_backup_suffix))
 		binary_patched_filepath = binary_filepath
 
 	data.write(binary_patched_filepath)
@@ -63,28 +76,29 @@ def patch(binary_filepath: str, strindex_filepath: str, binary_patched_filepath:
 	return Print.success("File was patched successfully.")
 
 
-def unpatch(binary_filepath: str) -> str:
+def unpatch(binary_filepath: str | Path) -> str:
 	"""
 	Unpatch a binary file that was patched with a strindex,
 	using the backup file that's created by default.
 	"""
+	binary_filepath = Path(binary_filepath)
 
 	Progress.init_global_instance(1)
 
-	backup_filepath = binary_filepath + FileBuffer.read(binary_filepath).hash_backup_suffix
+	backup_filepath = append_to_path(binary_filepath, FileBuffer.read(binary_filepath).hash_backup_suffix)
 
-	if not Path(backup_filepath).exists():
+	if not backup_filepath.exists():
 		raise FileNotFoundError("No backup file was found to restore from.")
 
-	Path(backup_filepath).replace(binary_filepath)
+	backup_filepath.replace(binary_filepath)
 
 	return Print.success("File was restored from backup successfully.")
 
 
 def update(
-	binary_filepath: str,
-	strindex_filepath: str,
-	strindex_updated_filepath: str | None,
+	binary_filepath: str | Path,
+	strindex_filepath: str | Path,
+	strindex_updated_filepath: str | Path | None,
 	convert_type: Strindex.Type | None = None
 ) -> str:
 	"""
@@ -94,14 +108,20 @@ def update(
 
 	Progress.init_global_instance(6)
 
-	strindex_updated_filepath = strindex_updated_filepath or edit_extension(strindex_filepath, "_updated.txt")
+	binary_filepath = Path(binary_filepath)
+	strindex_filepath = Path(strindex_filepath)
+	strindex_updated_filepath = (
+		strindex_filepath.with_suffix("_updated.txt")
+		if strindex_updated_filepath is None
+		else Path(strindex_updated_filepath)
+	)
 
 	data = FileBuffer.read(binary_filepath)
 	strindex = Strindex.read(strindex_filepath)
 
-	backup_filepath = binary_filepath + data.hash_backup_suffix
+	backup_filepath = append_to_path(binary_filepath, data.hash_backup_suffix)
 
-	if Path(backup_filepath).exists():
+	if backup_filepath.exists():
 		Print.info("Detected backup file, updating using that one instead.")
 		data = FileBuffer.read(backup_filepath)
 	else:
@@ -146,7 +166,7 @@ def update(
 	return Print.success(f"Created updated strindex at\n{strindex_updated_filepath}")
 
 
-def infer(binary_filepath: str, strindex_filepath: str) -> str:
+def infer(binary_filepath: str | Path, strindex_filepath: str | Path) -> str:
 	"""
 	Infer the most suitable values for
 	"prefix_bytes", "suffix_bytes" and "range"
@@ -154,6 +174,9 @@ def infer(binary_filepath: str, strindex_filepath: str) -> str:
 	"""
 
 	Progress.init_global_instance(5)
+
+	binary_filepath = Path(binary_filepath)
+	strindex_filepath = Path(strindex_filepath)
 
 	infer_output = ""
 
@@ -214,7 +237,7 @@ def infer(binary_filepath: str, strindex_filepath: str) -> str:
 	return Print.info(infer_output)
 
 
-def filter(strindex_filepath: str, strindex_filtered_filepath: str | None) -> str:
+def filter(strindex_filepath: str | Path, strindex_filtered_filepath: str | Path | None) -> str:
 	"""
 	Filter a strindex by detected language, wordlist or length.
 	Those can be specified in the strindex settings.
@@ -222,7 +245,12 @@ def filter(strindex_filepath: str, strindex_filtered_filepath: str | None) -> st
 
 	Progress.init_global_instance(4)
 
-	strindex_filtered_filepath = strindex_filtered_filepath or edit_extension(strindex_filepath, "_filtered.txt")
+	strindex_filepath = Path(strindex_filepath)
+	strindex_filtered_filepath = (
+		strindex_filepath.with_suffix("_filtered.txt")
+		if strindex_filtered_filepath is None
+		else Path(strindex_filtered_filepath)
+	)
 
 	strindex = Strindex.read(strindex_filepath)
 	initial_count = strindex.count
@@ -269,7 +297,11 @@ def filter(strindex_filepath: str, strindex_filtered_filepath: str | None) -> st
 	)
 
 
-def diff(strindex_1_filepath: str, strindex_2_filepath: str, strindex_diff_filepath: str | None) -> str:
+def diff(
+	strindex_1_filepath: str | Path,
+	strindex_2_filepath: str | Path,
+	strindex_diff_filepath: str | Path | None
+) -> str:
 	"""
 	Subtract (remove) the entries of the first strindex file
 	that are also present in the second strindex file.
@@ -277,7 +309,13 @@ def diff(strindex_1_filepath: str, strindex_2_filepath: str, strindex_diff_filep
 
 	Progress.init_global_instance(4)
 
-	strindex_diff_filepath = strindex_diff_filepath or edit_extension(strindex_1_filepath, "_diff.txt")
+	strindex_1_filepath = Path(strindex_1_filepath)
+	strindex_2_filepath = Path(strindex_2_filepath)
+	strindex_diff_filepath = (
+		strindex_1_filepath.with_suffix("_diff.txt")
+		if strindex_diff_filepath is None
+		else Path(strindex_diff_filepath)
+	)
 
 	strindex_1 = Strindex.read(strindex_1_filepath)
 	strindex_2 = Strindex.read(strindex_2_filepath)
@@ -311,7 +349,11 @@ def diff(strindex_1_filepath: str, strindex_2_filepath: str, strindex_diff_filep
 	)
 
 
-def merge(strindex_1_filepath: str, strindex_2_filepath: str, strindex_merged_filepath: str | None) -> str:
+def merge(
+	strindex_1_filepath: str | Path,
+	strindex_2_filepath: str | Path,
+	strindex_merged_filepath: str | Path | None
+) -> str:
 	"""
 	Merge the first strindex file *into* the second one,
 	overriding the entries of the second strindex file
@@ -320,7 +362,13 @@ def merge(strindex_1_filepath: str, strindex_2_filepath: str, strindex_merged_fi
 
 	Progress.init_global_instance(4)
 
-	strindex_merged_filepath = strindex_merged_filepath or edit_extension(strindex_2_filepath, "_merged.txt")
+	strindex_1_filepath = Path(strindex_1_filepath)
+	strindex_2_filepath = Path(strindex_2_filepath)
+	strindex_merged_filepath = (
+		strindex_2_filepath.with_suffix("_merged.txt")
+		if strindex_merged_filepath is None
+		else Path(strindex_merged_filepath)
+	)
 
 	strindex_1 = Strindex.read(strindex_1_filepath)
 	strindex_2 = Strindex.read(strindex_2_filepath)
@@ -350,13 +398,17 @@ def merge(strindex_1_filepath: str, strindex_2_filepath: str, strindex_merged_fi
 	)
 
 
-def spellcheck(strindex_filepath: str, strindex_spellcheck_filepath: str | None) -> str:
+def spellcheck(strindex_filepath: str | Path, strindex_spellcheck_filepath: str | Path | None) -> str:
 	"""
 	Spellcheck a strindex, and write the results to a file.
 	The target language can be specified in the strindex settings.
 	"""
-
-	strindex_spellcheck_filepath = strindex_spellcheck_filepath or edit_extension(strindex_filepath, "_spellcheck.txt")
+	strindex_filepath = Path(strindex_filepath)
+	strindex_spellcheck_filepath = (
+		strindex_filepath.with_suffix("_spellcheck.txt")
+		if strindex_spellcheck_filepath is None
+		else Path(strindex_spellcheck_filepath)
+	)
 
 	try:
 		from language_tool_python import LanguageTool
@@ -377,7 +429,7 @@ def spellcheck(strindex_filepath: str, strindex_spellcheck_filepath: str | None)
 
 	Progress.init_global_instance(strindex.count, 1)
 
-	with Path(strindex_spellcheck_filepath).open("w", encoding="utf-8", newline="\n") as f:
+	with strindex_spellcheck_filepath.open("w", encoding="utf-8", newline="\n") as f:
 		for i, string in enumerate(strindex.strings, start=1):
 			Progress.global_instance(i)
 			string_clean = strindex.settings.clean_string(string)
@@ -434,9 +486,9 @@ def get_parser() -> argparse.ArgumentParser:
 
 	parser.add_argument("action", type=str, nargs=argparse.OPTIONAL, choices=[a.__name__ for a in ACTIONS],
 		help="Action to perform.")
-	parser.add_argument("files", type=str, nargs=argparse.ZERO_OR_MORE,
+	parser.add_argument("files", type=Path, nargs=argparse.ZERO_OR_MORE,
 		help="One or more binary/strindex files to pass to the action.")
-	parser.add_argument("-o", "--output", type=str,
+	parser.add_argument("-o", "--output", type=Path,
 		help="Output file path.\nIf not specified, a default one will be used.")
 	parser.add_argument("-q", "--quiet", action="store_true",
 		help="Suppress all output except for errors.")
@@ -506,7 +558,7 @@ def main(sysargs=None):
 			raise ValueError("No action specified. Use -h / --help to see the available actions.")
 
 		for file in args.files:
-			if not Path(file).is_file():
+			if not file.is_file():
 				raise FileNotFoundError(f"File '{file}' is not a file or does not exist.")
 
 		if "__compiled__" in globals() and args.action == "spellcheck":

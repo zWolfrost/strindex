@@ -446,18 +446,20 @@ class Strindex:
 
 	@classmethod
 	@Progress.global_mark
-	def read(cls, filepath: str, allow_empty: bool = False) -> "Strindex":
+	def read(cls, filepath: str | Path, allow_empty: bool = False) -> "Strindex":
 		""" Parses a strindex file and returns a Strindex object with the data. """
+	
+		filepath = Path(filepath)
 
 		strindex = cls()
 
-		with Path(filepath).open("rb") as f:
+		with filepath.open("rb") as f:
 			is_gzipped = (f.read(2) == b"\x1f\x8b")
 
 		try:
 			with (
 				gzip.open(filepath, "rt", encoding="utf-8", newline=None) if is_gzipped
-					else Path(filepath).open("r", encoding="utf-8", newline=None)
+					else filepath.open("r", encoding="utf-8", newline=None)
 			) as f:
 				full_header = ""
 				while line := f.readline():
@@ -484,8 +486,10 @@ class Strindex:
 		return strindex
 
 	@Progress.global_mark
-	def write(self, filepath: str) -> str:
+	def write(self, filepath: str | Path):
 		""" Saves the strindex data to a file. """
+
+		filepath = Path(filepath)
 
 		HEADER_INFO = (
 			"# For more information about how strindex files work, please refer to:\n"
@@ -506,7 +510,7 @@ class Strindex:
 
 		self.assert_data()
 
-		with Path(filepath).open("w", encoding="utf-8", newline="\n") as f:
+		with filepath.open("w", encoding="utf-8", newline="\n") as f:
 			if self.settings._raw is not None:
 				f.write(self.settings._raw)
 			else:
@@ -601,11 +605,11 @@ class FileBuffer(bytearray):
 
 	@classmethod
 	@Progress.global_mark
-	def read(cls, filepath: str):
+	def read(cls, filepath: str | Path):
 		return cls(Path(filepath).read_bytes())
 
 	@Progress.global_mark
-	def write(self, filepath: str):
+	def write(self, filepath: str | Path):
 		return Path(filepath).write_bytes(self)
 
 	def copy(self) -> "FileBuffer":
