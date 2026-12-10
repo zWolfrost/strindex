@@ -21,13 +21,15 @@ def create(
 	Create a list of string replacement instructions (a strindex file)
 	extracting them from a binary file.
 	"""
-	binary_filepath = Path(binary_filepath)
-	strindex_filepath = None if strindex_filepath is None else Path(strindex_filepath)
 
 	Progress.init_global_instance(4)
 
-	if strindex_filepath is None:
-		strindex_filepath = append_to_path(binary_filepath, "_strindex.txt")
+	binary_filepath = Path(binary_filepath)
+	strindex_filepath = (
+		append_to_path(binary_filepath, "_strindex.txt")
+		if strindex_filepath is None
+		else Path(strindex_filepath)
+	)
 
 	data = FileBuffer.read(binary_filepath)
 
@@ -47,11 +49,11 @@ def patch(
 	Patch a binary file using a strindex, or, in other words,
 	replace strings in the file following the strindex instructions.
 	"""
-	binary_filepath = Path(binary_filepath)
-	strindex_filepath = Path(strindex_filepath)
-	binary_patched_filepath = None if binary_patched_filepath is None else Path(binary_patched_filepath)
 
 	Progress.init_global_instance(6)
+
+	binary_filepath = Path(binary_filepath)
+	strindex_filepath = Path(strindex_filepath)
 
 	data = FileBuffer.read(binary_filepath)
 	strindex = Strindex.read(strindex_filepath)
@@ -70,6 +72,8 @@ def patch(
 		backup_filepath = backup_filepath if backup_filepath.exists() else binary_filepath
 		backup_filepath.replace(append_to_path(binary_filepath, data.hash_backup_suffix))
 		binary_patched_filepath = binary_filepath
+	else:
+		binary_patched_filepath = Path(binary_patched_filepath)
 
 	data.write(binary_patched_filepath)
 
@@ -81,9 +85,10 @@ def unpatch(binary_filepath: str | Path) -> str:
 	Unpatch a binary file that was patched with a strindex,
 	using the backup file that's created by default.
 	"""
-	binary_filepath = Path(binary_filepath)
 
 	Progress.init_global_instance(1)
+
+	binary_filepath = Path(binary_filepath)
 
 	backup_filepath = append_to_path(binary_filepath, FileBuffer.read(binary_filepath).hash_backup_suffix)
 
