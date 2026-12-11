@@ -8,8 +8,11 @@ from strindex.filetypes import ModuleWrapper
 from strindex.utils import FileBuffer, Print, Progress, Strindex, StrindexSettings
 
 
-def append_to_path(filepath: Path, suffix: str) -> Path:
+def append_to_name(filepath: Path, suffix: str) -> Path:
 	return filepath.with_name(filepath.name + suffix)
+
+def append_to_stem(filepath: Path, suffix: str) -> Path:
+	return filepath.with_name(filepath.stem + suffix + filepath.suffix)
 
 
 def create(
@@ -26,7 +29,7 @@ def create(
 
 	binary_filepath = Path(binary_filepath)
 	strindex_filepath = (
-		append_to_path(binary_filepath, "_strindex.txt")
+		append_to_name(binary_filepath, "_strindex.txt")
 		if strindex_filepath is None
 		else Path(strindex_filepath)
 	)
@@ -58,7 +61,7 @@ def patch(
 	data = FileBuffer.read(binary_filepath)
 	strindex = Strindex.read(strindex_filepath)
 
-	backup_filepath = append_to_path(binary_filepath, data.hash_backup_suffix)
+	backup_filepath = append_to_name(binary_filepath, data.hash_backup_suffix)
 
 	if backup_filepath.exists():
 		Print.info("Detected backup file, patching that one instead.")
@@ -70,7 +73,7 @@ def patch(
 
 	if binary_patched_filepath is None:
 		backup_filepath = backup_filepath if backup_filepath.exists() else binary_filepath
-		backup_filepath.replace(append_to_path(binary_filepath, data.hash_backup_suffix))
+		backup_filepath.replace(append_to_name(binary_filepath, data.hash_backup_suffix))
 		binary_patched_filepath = binary_filepath
 	else:
 		binary_patched_filepath = Path(binary_patched_filepath)
@@ -90,7 +93,7 @@ def unpatch(binary_filepath: str | Path) -> str:
 
 	binary_filepath = Path(binary_filepath)
 
-	backup_filepath = append_to_path(binary_filepath, FileBuffer.read(binary_filepath).hash_backup_suffix)
+	backup_filepath = append_to_name(binary_filepath, FileBuffer.read(binary_filepath).hash_backup_suffix)
 
 	if not backup_filepath.exists():
 		raise FileNotFoundError("No backup file was found to restore from.")
@@ -116,7 +119,7 @@ def update(
 	binary_filepath = Path(binary_filepath)
 	strindex_filepath = Path(strindex_filepath)
 	strindex_updated_filepath = (
-		strindex_filepath.with_suffix("_updated.txt")
+		append_to_stem(strindex_filepath, "_updated")
 		if strindex_updated_filepath is None
 		else Path(strindex_updated_filepath)
 	)
@@ -124,7 +127,7 @@ def update(
 	data = FileBuffer.read(binary_filepath)
 	strindex = Strindex.read(strindex_filepath)
 
-	backup_filepath = append_to_path(binary_filepath, data.hash_backup_suffix)
+	backup_filepath = append_to_name(binary_filepath, data.hash_backup_suffix)
 
 	if backup_filepath.exists():
 		Print.info("Detected backup file, updating using that one instead.")
@@ -252,7 +255,7 @@ def filter(strindex_filepath: str | Path, strindex_filtered_filepath: str | Path
 
 	strindex_filepath = Path(strindex_filepath)
 	strindex_filtered_filepath = (
-		strindex_filepath.with_suffix("_filtered.txt")
+		append_to_stem(strindex_filepath, "_filtered")
 		if strindex_filtered_filepath is None
 		else Path(strindex_filtered_filepath)
 	)
@@ -317,7 +320,7 @@ def diff(
 	strindex_1_filepath = Path(strindex_1_filepath)
 	strindex_2_filepath = Path(strindex_2_filepath)
 	strindex_diff_filepath = (
-		strindex_1_filepath.with_suffix("_diff.txt")
+		append_to_stem(strindex_1_filepath, "_diff")
 		if strindex_diff_filepath is None
 		else Path(strindex_diff_filepath)
 	)
@@ -370,7 +373,7 @@ def merge(
 	strindex_1_filepath = Path(strindex_1_filepath)
 	strindex_2_filepath = Path(strindex_2_filepath)
 	strindex_merged_filepath = (
-		strindex_2_filepath.with_suffix("_merged.txt")
+		append_to_stem(strindex_2_filepath, "_merged")
 		if strindex_merged_filepath is None
 		else Path(strindex_merged_filepath)
 	)
@@ -410,7 +413,7 @@ def spellcheck(strindex_filepath: str | Path, strindex_spellcheck_filepath: str 
 	"""
 	strindex_filepath = Path(strindex_filepath)
 	strindex_spellcheck_filepath = (
-		strindex_filepath.with_suffix("_spellcheck.txt")
+		append_to_stem(strindex_filepath, "_spellcheck")
 		if strindex_spellcheck_filepath is None
 		else Path(strindex_spellcheck_filepath)
 	)

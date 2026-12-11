@@ -448,7 +448,7 @@ class Strindex:
 	@Progress.global_mark
 	def read(cls, filepath: str | Path, allow_empty: bool = False) -> "Strindex":
 		""" Parses a strindex file and returns a Strindex object with the data. """
-	
+
 		filepath = Path(filepath)
 
 		strindex = cls()
@@ -692,10 +692,7 @@ class FileBuffer(bytearray):
 		combination_count = len(prefixes) * len(suffixes)
 
 		if len(search_lst) * combination_count > 10**6:
-			Print.warning(
-				"The search list is very large!\n"
-				"This may take a bit to process..."
-			)
+			Print.warning("The search list is very large! This may take a bit to process...")
 
 		search_lst_full: list[bytes] = []
 		search_lst_indices: list[list[int]] = []
