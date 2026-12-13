@@ -46,7 +46,7 @@ def get_strindex(filename: str, settings: StrindexSettings) -> Strindex:
 
 def convert_strindex_to_dynamic(strindex: Strindex) -> Strindex:
 	strindex = deepcopy(strindex)
-	strindex.types = [Strindex.Type.DYNAMIC] * strindex.count
+	strindex.types = [Strindex.Type.DYNAMIC] * len(strindex)
 	strindex.pointers = [[s, *p] for p, s in zip(strindex.pointers, strindex.strings, strict=True)]
 	return strindex
 
@@ -129,8 +129,8 @@ def test_strindex_settings_rw(strindex_example: Strindex):
 	strindex_example = deepcopy(strindex_example)
 	strindex_example.settings._raw = None
 
-	for i in reversed(range(strindex_example.count)):
-		strindex_example.delete_index(i)
+	for i in reversed(range(len(strindex_example))):
+		del strindex_example[i]
 
 	assert get_strindex_hash(strindex_example) == "9ed0abc3"
 
@@ -251,18 +251,18 @@ def test_filter():
 
 		strindex.core.filter(temp_strindex_in.name, temp_strindex_out.name)
 
-		assert Strindex.read(temp_strindex_out.name).count == 706
+		assert len(Strindex.read(temp_strindex_out.name)) == 706
 
 def test_diff(kz_pe_strindex_full_fixed: Strindex, kz_pe_strindex_part_fixed: Strindex):
 	with temp_open() as temp_strindex_in1, temp_open() as temp_strindex_in2, temp_open() as temp_strindex_out:
-		diff_count = kz_pe_strindex_full_fixed.count - kz_pe_strindex_part_fixed.count
+		diff_count = len(kz_pe_strindex_full_fixed) - len(kz_pe_strindex_part_fixed)
 
 		kz_pe_strindex_full_fixed.write(temp_strindex_in1.name)
 		kz_pe_strindex_part_fixed.write(temp_strindex_in2.name)
 
 		strindex.core.diff(temp_strindex_in1.name, temp_strindex_in2.name, temp_strindex_out.name)
 
-		assert Strindex.read(temp_strindex_out.name).count == diff_count
+		assert len(Strindex.read(temp_strindex_out.name)) == diff_count
 
 def test_merge(kz_pe_strindex_full_dynamic: Strindex):
 	with temp_open() as temp_strindex_in2, temp_open() as temp_strindex_out:
@@ -270,13 +270,13 @@ def test_merge(kz_pe_strindex_full_dynamic: Strindex):
 
 		res = strindex.core.merge(get_file_path("kz_exe.gz"), temp_strindex_in2.name, temp_strindex_out.name)
 
-		assert str(Strindex.read(get_file_path("kz_exe.gz")).count) in res
+		assert str(len(Strindex.read(get_file_path("kz_exe.gz")))) in res
 
 def test_spellcheck():
 	with temp_open() as temp_strindex_in, temp_open() as temp_strindex_out:
 		kz_exe_gz = Strindex.read(get_file_path("kz_exe.gz"))
-		for i in reversed((*range(0, 120), *range(140, kz_exe_gz.count))): # noqa: PIE808
-			kz_exe_gz.delete_index(i)
+		for i in reversed((*range(0, 120), *range(140, len(kz_exe_gz)))): # noqa: PIE808
+			del kz_exe_gz[i]
 		kz_exe_gz.write(temp_strindex_in.name)
 
 		strindex.core.spellcheck(temp_strindex_in.name, temp_strindex_out.name)

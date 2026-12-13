@@ -89,9 +89,9 @@ class ModuleWrapper:
 		strindex = self.module.create(self.init(data), empty_strindex)
 
 		if self.module.SETTINGS.filter_after_create:
-			initial_count = strindex.count
+			initial_count = len(strindex)
 
-			for i in reversed(range(strindex.count)):
+			for i in reversed(range(len(strindex))):
 				string_length = len(strindex.strings[i].encode("utf-8"))
 				pointers = [p for p in strindex.pointers[i] if (
 					settings.is_in_any_range(p) and
@@ -103,18 +103,18 @@ class ModuleWrapper:
 					string_length >= settings.min_length and
 					settings.is_in_whitelist(strindex.strings[i])
 				):
-					strindex.delete_index(i)
+					del strindex[i]
 
-			Print.debug(f"Filtered down to {strindex.count} strings out of {initial_count}.")
+			Print.debug(f"Filtered down to {len(strindex)} strings out of {initial_count}.")
 
 		if settings._dynamic:
 			if not self.module.SETTINGS.supports_dynamic:
 				Print.warning(self.DYNAMIC_MODE_WARNING)
-			strindex.types = [Strindex.Type.DYNAMIC] * strindex.count
-			for i in range(strindex.count):
+			strindex.types = [Strindex.Type.DYNAMIC] * len(strindex)
+			for i in range(len(strindex)):
 				strindex.pointers[i].insert(0, strindex.strings[i])
 		else:
-			strindex.types = [Strindex.Type.FIXED] * strindex.count
+			strindex.types = [Strindex.Type.FIXED] * len(strindex)
 
 		strindex.settings = settings
 		strindex.settings.hash = data.hash

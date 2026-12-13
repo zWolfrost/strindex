@@ -139,7 +139,7 @@ def update(
 
 	no_pointers_count = 0
 	search_index = 0
-	for i in range(strindex.count):
+	for i in range(len(strindex)):
 		try:
 			if strindex.types[i] == Strindex.Type.FIXED:
 				search_index = strindex_updated.pointers.index(strindex.pointers[i], search_index)
@@ -261,7 +261,7 @@ def filter(strindex_filepath: str | Path, strindex_filtered_filepath: str | Path
 	)
 
 	strindex = Strindex.read(strindex_filepath)
-	initial_count = strindex.count
+	initial_count = len(strindex)
 
 	if strindex.settings.source_language:
 		try:
@@ -293,14 +293,14 @@ def filter(strindex_filepath: str | Path, strindex_filtered_filepath: str | Path
 			(not strindex.settings.is_in_whitelist(string)) or
 			(strindex.settings.source_language and not is_source_language(string))
 		):
-			strindex.delete_index(i)
+			del strindex[i]
 
 	Progress.global_instance()
 
 	strindex.write(strindex_filtered_filepath)
 
 	return Print.success(
-		f"Created strindex file with {strindex.count} strings out of {initial_count} at\n"
+		f"Created strindex file with {len(strindex)} strings out of {initial_count} at\n"
 		f"{strindex_filtered_filepath}"
 	)
 
@@ -328,31 +328,12 @@ def diff(
 	strindex_1 = Strindex.read(strindex_1_filepath)
 	strindex_2 = Strindex.read(strindex_2_filepath)
 
-	initial_count = strindex_1.count
+	strindex_diff = strindex_1 - strindex_2
 
-	strindex_1_ids = strindex_1.get_identifications()
-	strindex_2_ids = strindex_2.get_identifications()
-
-	search_index = 0
-	for i in range(strindex_2.count):
-		try:
-			search_index = strindex_1_ids.index(strindex_2_ids[i], search_index)
-		except ValueError:
-			pass
-		else:
-			strindex_1.pointers[search_index] = []
-			search_index += 1
-
-	for i in reversed(range(strindex_1.count)):
-		if not strindex_1.pointers[i]:
-			strindex_1.delete_index(i)
-
-	Progress.global_instance()
-
-	strindex_1.write(strindex_diff_filepath)
+	strindex_diff.write(strindex_diff_filepath)
 
 	return Print.success(
-		f"Created diff strindex file with {strindex_1.count} strings out of {initial_count} at\n"
+		f"Created diff strindex file with {len(strindex_diff)} strings out of {len(strindex_1)} at\n"
 		f"{strindex_diff_filepath}"
 	)
 
@@ -381,27 +362,14 @@ def merge(
 	strindex_1 = Strindex.read(strindex_1_filepath)
 	strindex_2 = Strindex.read(strindex_2_filepath)
 
-	strindex_1_ids = strindex_1.get_identifications()
-	strindex_2_ids = strindex_2.get_identifications()
+	strindex_merged = strindex_2 | strindex_1
 
-	merged_entries = 0
-	search_index = 0
-	for i in range(strindex_1.count):
-		try:
-			search_index = strindex_2_ids.index(strindex_1_ids[i], search_index)
-		except ValueError:
-			pass
-		else:
-			strindex_2.strings[search_index] = strindex_1.strings[i]
-			search_index += 1
-			merged_entries += 1
+	merged_entries = sum(1 for i in range(len(strindex_2)) if strindex_2.strings[i] != strindex_merged.strings[i])
 
-	Progress.global_instance()
-
-	strindex_2.write(strindex_merged_filepath)
+	strindex_merged.write(strindex_merged_filepath)
 
 	return Print.success(
-		f"Created merged strindex file with {merged_entries} entries merged out of {strindex_1.count} at\n"
+		f"Created merged strindex file with {merged_entries} entries merged out of {len(strindex_1)} at\n"
 		f"{strindex_merged_filepath}"
 	)
 
@@ -435,7 +403,7 @@ def spellcheck(strindex_filepath: str | Path, strindex_spellcheck_filepath: str 
 	lang = LanguageTool(strindex.settings.target_language)
 	Print.debug("Created language tool.")
 
-	Progress.init_global_instance(strindex.count, 1)
+	Progress.init_global_instance(len(strindex), 1)
 
 	with strindex_spellcheck_filepath.open("w", encoding="utf-8", newline="\n") as f:
 		for i, string in enumerate(strindex.strings, start=1):

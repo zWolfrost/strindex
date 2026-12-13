@@ -6,6 +6,7 @@ import time
 import tomllib
 import zlib
 from collections.abc import Callable
+from copy import deepcopy
 from json import JSONEncoder
 from pathlib import Path
 from typing import ClassVar, Protocol
@@ -116,6 +117,31 @@ class Progress:
 		if not hasattr(Progress, "global_instance_priority") or priority >= Progress.global_instance_priority:
 			Progress.global_instance = Progress(*args, **kwargs)
 			Progress.global_instance_priority = priority
+
+
+class CtrlEscape: # HACK: Ugly but works fast
+	_ESCAPE_MAP = str.maketrans({
+		"\\": r"\\",
+		"\t": r"\t",
+		"\n": r"\n",
+		"\r": r"\r",
+	})
+
+	_UNESCAPE_DICT: ClassVar[dict[str, str]] = {
+		"\\": "\\",
+		"t": "\t",
+		"n": "\n",
+		"r": "\r",
+	}
+	_UNESCAPE_RE = re.compile(r"\\([\\tnr])")
+
+	@classmethod
+	def escape(cls, string: str) -> str:
+		return string.translate(cls._ESCAPE_MAP)
+
+	@classmethod
+	def unescape(cls, string: str) -> str:
+		return cls._UNESCAPE_RE.sub(lambda m: cls._UNESCAPE_DICT[m.group(1)], string)
 
 
 @dataclasses.dataclass
@@ -315,33 +341,6 @@ class Strindex:
 	DYNAMIC_FALSE = "-"
 
 
-	_UNESCAPE_DICT: ClassVar[dict[str, str]] = {
-		"\\": "\\",
-		"t": "\t",
-		"n": "\n",
-		"r": "\r",
-	}
-	_UNESCAPE_RE = re.compile(r"\\([\\tnr])")
-	@staticmethod
-	def unescape_ctrl(string: str) -> str: # HACK: Ugly but works fast
-		return Strindex._UNESCAPE_RE.sub(lambda m: Strindex._UNESCAPE_DICT[m.group(1)], string)
-
-	_ESCAPE_MAP = str.maketrans({
-		"\\": r"\\",
-		"\t": r"\t",
-		"\n": r"\n",
-		"\r": r"\r",
-	})
-	@staticmethod
-	def escape_ctrl(string: str) -> str: # HACK: Ugly but works fast
-		return string.translate(Strindex._ESCAPE_MAP)
-
-
-	@property
-	def count(self) -> int:
-		return max(len(self.types), len(self.pointers), len(self.strings))
-
-
 	def get_type_pointers(self, ch_type: "Strindex.Type") -> list[list[int]] | tuple[list[str], list[list[bool]]]:
 		res = [pointers for type, pointers in zip(self.types, self.pointers, strict=True) if type == ch_type]
 		if ch_type == Strindex.Type.FIXED:
@@ -383,7 +382,7 @@ class Strindex:
 
 			if line.startswith(Strindex.POINTERS_PREFIX):
 				if self.strings and self.strings[-1] is None:
-					self.delete_index(-1)
+					del self[-1]
 
 				if line.startswith(Strindex.FIXED_PREFIX):
 					processed_line = line.removeprefix(Strindex.FIXED_PREFIX)
@@ -394,7 +393,7 @@ class Strindex:
 					processed_line = line.removeprefix(Strindex.DYNAMIC_PREFIX)
 					original, switches = processed_line.rsplit(Strindex.TOKEN_DELIMITER, 1)
 					self.types.append(Strindex.Type.DYNAMIC)
-					self.pointers.append([Strindex.unescape_ctrl(original), *(
+					self.pointers.append([CtrlEscape.unescape(original), *(
 						[True] * int(switches.removeprefix("x")) if switches.removeprefix("x").isdigit() else
 						[s == Strindex.DYNAMIC_TRUE for s in switches if s]
 					)])
@@ -404,7 +403,7 @@ class Strindex:
 			elif line.startswith(Strindex.STRING_PREFIX):
 				processed_line = line.removeprefix(Strindex.STRING_PREFIX)
 				if self.strings[-1] is None:
-					self.strings[-1] = Strindex.unescape_ctrl(processed_line)
+					self.strings[-1] = CtrlEscape.unescape(processed_line)
 				else:
 					raise ValueError
 			elif line.startswith(Strindex.EXTERNAL_PREFIX):
@@ -427,14 +426,14 @@ class Strindex:
 				)
 			case Strindex.Type.DYNAMIC:
 				pointer_str = (
-					Strindex.DYNAMIC_PREFIX + Strindex.escape_ctrl(self.pointers[i][0]) + Strindex.TOKEN_DELIMITER +
+					Strindex.DYNAMIC_PREFIX + CtrlEscape.escape(self.pointers[i][0]) + Strindex.TOKEN_DELIMITER +
 					(("x" + str(len(self.pointers[i][1:]))) if all(self.pointers[i][1:]) else
 					"".join((Strindex.DYNAMIC_TRUE if p else Strindex.DYNAMIC_FALSE) for p in self.pointers[i][1:]))
 				)
 			case _:
 				raise ValueError(f"Invalid strindex type: {self.types[i]}")
 
-		escaped_string = Strindex.escape_ctrl(self.strings[i])
+		escaped_string = CtrlEscape.escape(self.strings[i])
 
 		return (
 			pointer_str + "\n" +
@@ -476,12 +475,10 @@ class Strindex:
 			raise ValueError(f"Error decoding strindex file:\n{filepath}") from e
 
 		if strindex.strings and strindex.strings[-1] is None:
-			strindex.delete_index(-1)
+			del strindex[-1]
 
-		if not allow_empty and strindex.count == 0:
+		if not allow_empty and len(strindex) == 0:
 			raise ValueError("The strindex file has no entries.")
-
-		strindex.assert_data()
 
 		return strindex
 
@@ -508,8 +505,6 @@ class Strindex:
 			f"# {Strindex.STRING_PREFIX}...with this string!\n\n"
 		)
 
-		self.assert_data()
-
 		with filepath.open("w", encoding="utf-8", newline="\n") as f:
 			if self.settings._raw is not None:
 				f.write(self.settings._raw)
@@ -518,10 +513,10 @@ class Strindex:
 					f.write(self.settings.toml_dumps())
 				else:
 					f.write(HEADER_INFO + "\n" + self.settings.toml_dumps() + "\n")
-					if self.count > 0:
+					if len(self) > 0:
 						f.write(DYNAMIC_INFO if self.settings._dynamic else FIXED_INFO)
 
-			f.writelines(self.dump_body_entry(i) for i in range(self.count))
+			f.writelines(self.dump_body_entry(i) for i in range(len(self)))
 
 			f.seek(max(f.tell() - 1, 0))
 			f.truncate()
@@ -539,6 +534,7 @@ class Strindex:
 			else:
 				raise FileNotFoundError(f"External file not found:\n{ext_path}")
 
+
 	def normalize_to_fixed(self, full_lst_offsets: list[int], full_lst_strings: list[str]):
 		""" Converts dynamic strings to fixed strings and deletes them if necessary. """
 
@@ -546,7 +542,7 @@ class Strindex:
 			"The full string and offset lists must be the same length."
 
 		search_i = 0
-		for i in range(self.count):
+		for i in range(len(self)):
 			if self.types[i] == Strindex.Type.DYNAMIC:
 				try:
 					search_i = full_lst_strings.index(self.pointers[i][0], search_i)
@@ -564,14 +560,25 @@ class Strindex:
 						self.pointers[i] = [p for p, s in zip(offsets, self.pointers[i][1:], strict=False) if s]
 					search_i += 1
 
-		for i in reversed(range(self.count)):
+		for i in reversed(range(len(self))):
 			if self.types[i] == Strindex.Type.DYNAMIC:
 				Print.warning(f'String #{i+1} not found: "{self.strings[i]}"')
-				self.delete_index(i)
+				del self[i]
 			if self.strings[i] in self.external:
 				self.strings[i] = self.external[self.strings[i]]
 
-	def delete_index(self, i: int):
+
+	def __len__(self):
+		lst_lengths = (len(self.types), len(self.pointers), len(self.strings))
+
+		assert len({length for length in lst_lengths if length > 0}) <= 1, (
+			f"Types, pointers and strings lists are not the same length"
+			f" ({len(self.types)} != {len(self.pointers)} != {len(self.strings)})."
+		)
+
+		return max(lst_lengths)
+
+	def __delitem__(self, i: int):
 		if self.types:
 			del self.types[i]
 		if self.pointers:
@@ -579,11 +586,57 @@ class Strindex:
 		if self.strings:
 			del self.strings[i]
 
-	def assert_data(self):
-		assert len(self.types) == len(self.pointers) == len(self.strings), (
-			f"Types, pointers and strings lists are not the same length"
-			f" ({len(self.types)} != {len(self.pointers)} != {len(self.strings)})."
-		)
+	@Progress.global_mark
+	def __sub__(self, other: "Strindex") -> "Strindex":
+		if not isinstance(other, Strindex):
+			return NotImplemented
+
+		strindex_1 = deepcopy(self)
+		strindex_2 = other
+
+		strindex_1_ids = strindex_1.get_identifications()
+		strindex_2_ids = strindex_2.get_identifications()
+
+		search_index = 0
+		for i in range(len(strindex_2)):
+			try:
+				search_index = strindex_1_ids.index(strindex_2_ids[i], search_index)
+			except ValueError:
+				pass
+			else:
+				strindex_1.pointers[search_index] = []
+				search_index += 1
+
+		for i in reversed(range(len(strindex_1))):
+			if not strindex_1.pointers[i]:
+				del strindex_1[i]
+
+		return strindex_1
+
+	@Progress.global_mark
+	def __or__(self, other: "Strindex") -> "Strindex":
+		if not isinstance(other, Strindex):
+			return NotImplemented
+
+		strindex_1 = deepcopy(self)
+		strindex_2 = other
+
+		strindex_1_ids = strindex_1.get_identifications()
+		strindex_2_ids = strindex_2.get_identifications()
+
+		search_index = 0
+		for i in range(len(strindex_2)):
+			try:
+				search_index = strindex_1_ids.index(strindex_2_ids[i], search_index)
+			except ValueError:
+				pass
+			else:
+				strindex_1.strings[search_index] = strindex_2.strings[i]
+				search_index += 1
+
+		strindex_1.external.update(strindex_2.external)
+
+		return strindex_1
 
 	def __str__(self) -> str:
 		def dump_body_range(indexes: range) -> str:
@@ -591,9 +644,9 @@ class Strindex:
 
 		return str(self.settings) + ((
 			"\n" + dump_body_range(range(3)) +
-			(f"\n...{self.count - 6} more...\n" if self.count > 10 else "") +
-			dump_body_range(range(self.count - 3, self.count))
-		) if self.count > 10 else dump_body_range(range(self.count)))
+			(f"\n...{len(self) - 6} more...\n" if len(self) > 10 else "") +
+			dump_body_range(range(len(self) - 3, len(self)))
+		) if len(self) > 10 else dump_body_range(range(len(self))))
 
 
 class FileBuffer(bytearray):
@@ -806,7 +859,7 @@ class FileBuffer(bytearray):
 				strindex.pointers.append(pointers)
 				strindex.strings.append(string)
 
-		Print.debug(f"Found pointers for {strindex.count} strings out of {len(temp_strindex['strings'])}.")
+		Print.debug(f"Found pointers for {len(strindex)} strings out of {len(temp_strindex['strings'])}.")
 
 		return strindex
 

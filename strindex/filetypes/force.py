@@ -11,7 +11,7 @@ def create(data: FileBuffer, strindex: Strindex) -> Strindex:
 		strindex.pointers.append([start_offset])
 		strindex.strings.append(string)
 
-	Print.debug(f"Found {strindex.count} strings.")
+	Print.debug(f"Found {len(strindex)} strings.")
 
 	return strindex
 
