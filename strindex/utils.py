@@ -1,11 +1,14 @@
 import dataclasses
 import functools
 import gzip
+import io
 import re
+import tarfile
 import time
 import tomllib
 import zlib
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from copy import deepcopy
 from json import JSONEncoder
 from pathlib import Path
@@ -205,7 +208,7 @@ class StrindexSettings:
 		except Exception as e:
 			raise ValueError(f"Error parsing Strindex TOML header:\n{e}") from e
 
-	def toml_dumps(self) -> str: # HACK: Better not to require tomli-w just for this
+	def toml_dumps(self) -> str: # HACK: It's best not to require tomli-w just for this
 		""" Dumps the settings to a TOML string. """
 
 		def formatter(val):
@@ -410,7 +413,8 @@ class Strindex:
 				processed_line = line.removeprefix(Strindex.EXTERNAL_PREFIX)
 				if self.strings[-1] is None:
 					self.strings[-1] = processed_line
-					self.external[processed_line] = None
+					if processed_line not in self.external:
+						self.external[processed_line] = None
 				else:
 					raise ValueError
 			elif line and not line.startswith("#"):
@@ -452,14 +456,8 @@ class Strindex:
 
 		strindex = cls()
 
-		with filepath.open("rb") as f:
-			is_gzipped = (f.read(2) == b"\x1f\x8b")
-
 		try:
-			with (
-				gzip.open(filepath, "rt", encoding="utf-8", newline=None) if is_gzipped
-					else filepath.open("r", encoding="utf-8", newline=None)
-			) as f:
+			with strindex.get_strindex_stream(filepath) as f:
 				full_header = ""
 				while line := f.readline():
 					if line.startswith(Strindex.POINTERS_PREFIX):
@@ -481,6 +479,40 @@ class Strindex:
 			raise ValueError("The strindex file has no entries.")
 
 		return strindex
+
+	@contextmanager
+	def get_strindex_stream(self, filepath: str | Path) -> Generator[io.TextIOWrapper, None, None]:
+		filepath = Path(filepath)
+
+		is_gzipped = False
+		with filepath.open("rb") as f:
+			if f.read(2) == b"\x1f\x8b":
+				is_gzipped = True
+
+		if not is_gzipped:
+			with filepath.open("r", encoding="utf-8", newline=None) as f:
+				yield f
+			return
+
+		if not tarfile.is_tarfile(filepath):
+			with gzip.open(filepath, "rt", encoding="utf-8", newline=None) as f:
+				yield f
+			return
+
+		with tarfile.open(filepath, "r:gz") as tar:
+			tar_members = [member for member in tar.getmembers() if member.isfile()]
+			tar_members_txt = [f for f in tar_members if Path(f.name).suffix == ".txt"]
+
+			if len(tar_members_txt) != 1:
+				raise ValueError(f"Expected exactly one .txt file in tar archive, found {len(tar_members_txt)}.")
+
+			for member in tar_members:
+				if Path(member.name).suffix != ".txt":
+					self.external[member.name] = tar.extractfile(member).read()
+
+			with io.TextIOWrapper(tar.extractfile(tar_members_txt[0]), encoding="utf-8", newline=None) as f:
+				yield f
+			return
 
 	@Progress.global_mark
 	def write(self, filepath: str | Path):
