@@ -115,7 +115,7 @@ class Progress:
 			Progress.global_instance_priority = priority
 
 
-class CtrlEscape: # HACK: Ugly but works fast
+class CtrlEscape:
 	_ESCAPE_MAP = str.maketrans({
 		"\\": r"\\",
 		"\t": r"\t",

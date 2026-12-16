@@ -313,10 +313,8 @@ class MainStrindexGUI(BaseStrindexGUI):
 
 	def set_custom_size(self):
 		if hasattr(self, "tab_widget"):
-			# HACK: It is assumed that self.tab_widget.widget(0) is the tallest tab!
-			height_hint = self.tab_widget.currentWidget().sizeHint().height() + (
-				self.sizeHint().height() - self.tab_widget.widget(0).sizeHint().height()
-			)
+			max_tab_height = max(self.tab_widget.widget(i).sizeHint().height() for i in range(self.tab_widget.count()))
+			height_hint = self.tab_widget.currentWidget().sizeHint().height() + self.sizeHint().height() - max_tab_height
 		else:
 			height_hint = self.sizeHint().height()
 
