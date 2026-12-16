@@ -114,7 +114,7 @@ def update(
 	with another version of a binary file.
 	"""
 
-	Progress.init_global_instance(6)
+	Progress.init_global_instance(7)
 
 	binary_filepath = Path(binary_filepath)
 	strindex_filepath = Path(strindex_filepath)
@@ -181,7 +181,7 @@ def infer(binary_filepath: str | Path, strindex_filepath: str | Path) -> str:
 	given a strindex, using heuristics.
 	"""
 
-	Progress.init_global_instance(5)
+	Progress.init_global_instance(3)
 
 	binary_filepath = Path(binary_filepath)
 	strindex_filepath = Path(strindex_filepath)
@@ -240,7 +240,6 @@ def infer(binary_filepath: str | Path, strindex_filepath: str | Path) -> str:
 		infer_output += f"\n[NARROWEST RANGE]\n{min(STRINDEX_FIXED_POINTERS):08x}:{max(STRINDEX_FIXED_POINTERS):08x}"
 
 	Progress.global_instance()
-	Print.info("")
 
 	return Print.info(infer_output)
 
@@ -406,8 +405,8 @@ def spellcheck(strindex_filepath: str | Path, strindex_spellcheck_filepath: str 
 	Progress.init_global_instance(len(strindex), 1)
 
 	with strindex_spellcheck_filepath.open("w", encoding="utf-8", newline="\n") as f:
-		for i, string in enumerate(strindex.strings, start=1):
-			Progress.global_instance(i)
+		for string in strindex.strings:
+			Progress.global_instance()
 			string_clean = strindex.settings.clean_string(string)
 			f.writelines("\n".join(str(error).split("\n")[-3:]) + "\n" for error in lang.check(string_clean))
 

@@ -8,10 +8,11 @@ from PySide6.QtCore import QTimer
 
 import strindex
 import strindex.core
-from strindex.utils import Progress, Strindex, StrindexSettings
+from strindex.utils import Print, Progress, Strindex, StrindexSettings
 
 
 class CallbackWorker(QtCore.QThread):
+	sig_print = QtCore.Signal(str)
 	sig_progress = QtCore.Signal(Progress)
 	sig_except = QtCore.Signal(Exception)
 	sig_else = QtCore.Signal(object)
@@ -21,6 +22,7 @@ class CallbackWorker(QtCore.QThread):
 		self.callback = callback
 
 	def run(self):
+		Print.global_callback = lambda msg: self.sig_print.emit(msg)
 		Progress.global_callback = lambda progress: self.sig_progress.emit(progress)
 
 		try:
@@ -80,7 +82,7 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 		return parsed_args
 
 	def create_selection(self, line_text: str, button_text: str, browse_callback: Callable):
-		line_select = self.create_lineedit(line_text)
+		line_select = self.create_line_edit(line_text)
 		browse_button = self.create_button(
 			button_text,
 			lambda: line_select.setText(filepath) if (filepath := browse_callback()) else None
@@ -114,7 +116,10 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 		progress_bar.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
 
 		def callback_worker_start():
-			self.window().setEnabled(False)
+			window: MainStrindexGUI = self.window()
+			window.setEnabled(False)
+			window.log_message(f"{'='*20} {text.split()[0].upper()} ACTION STARTED {'='*20}")
+
 			progress_bar.setValue(0)
 			self.layout().replaceWidget(action_button, progress_bar)
 			action_button.setParent(None)
@@ -123,7 +128,10 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 			def callback_wrapper():
 				return callback(*self.parse_widgets(self._widgets))
 
-			def callback_progress(progress):
+			def callback_print(msg: str):
+				window.log_message(msg)
+
+			def callback_progress(progress: Progress):
 				progress_bar.setValue(progress.percent)
 
 			def callback_except(e):
@@ -136,15 +144,17 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 				callback_finally()
 
 			def callback_finally():
+				window.log_message("")
 				self.layout().replaceWidget(progress_bar, action_button)
 				progress_bar.setParent(None)
-				self.window().setEnabled(True)
-				self.window()._callback_worker = None
+				window.setEnabled(True)
+				window._callback_worker = None
 				QtWidgets.QApplication.processEvents()
 
 			worker = CallbackWorker(callback_wrapper)
-			self.window()._callback_worker = worker
+			window._callback_worker = worker
 
+			worker.sig_print.connect(callback_print)
 			worker.sig_progress.connect(callback_progress)
 			worker.sig_except.connect(callback_except)
 			worker.sig_else.connect(callback_else)
@@ -162,7 +172,7 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 		for widget in self._actions:
 			widget.setEnabled(enabled)
 
-	def create_lineedit(self, text: str, tooltip: str | None = None) -> QtWidgets.QLineEdit:
+	def create_line_edit(self, text: str, tooltip: str | None = None) -> QtWidgets.QLineEdit:
 		line_edit = QtWidgets.QLineEdit()
 		line_edit.setPlaceholderText(text)
 		if tooltip:
@@ -261,6 +271,9 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 class MainStrindexGUI(BaseStrindexGUI):
 	app: QtWidgets.QApplication
 
+	tab_widget: QtWidgets.QTabWidget
+	logs_widget: QtWidgets.QPlainTextEdit
+
 	def __init__(self):
 		signal.signal(signal.SIGINT, signal.SIG_DFL)
 
@@ -315,6 +328,7 @@ class MainStrindexGUI(BaseStrindexGUI):
 
 	def setup(self):
 		self.tab_widget = QtWidgets.QTabWidget()
+		self.logs_widget = QtWidgets.QPlainTextEdit()
 
 		gui_action_map: list[tuple[type[BaseStrindexGUI], Callable]] = [
 			(CreateGUI, strindex.core.create),
@@ -322,7 +336,7 @@ class MainStrindexGUI(BaseStrindexGUI):
 			(UpdateGUI, strindex.core.update),
 			(InferGUI, strindex.core.infer),
 			(FilterGUI, strindex.core.filter),
-			(DeltaGUI, strindex.core.diff),
+			(DiffGUI, strindex.core.diff),
 			(MergeGUI, strindex.core.merge)
 		]
 
@@ -331,9 +345,14 @@ class MainStrindexGUI(BaseStrindexGUI):
 
 		for gui_class, function in gui_action_map:
 			self.tab_widget.setTabToolTip(
-				self.tab_widget.addTab(gui_class(), function.__name__.capitalize()),
+				self.tab_widget.addTab(gui_class(), gui_class.__name__.removesuffix("GUI")),
 				function.__doc__.strip().replace("\t", "")
 			)
+
+		self.tab_widget.setTabToolTip(
+			self.tab_widget.addTab(LogsGUI(self.logs_widget), LogsGUI.__name__.removesuffix("GUI")),
+			"View all logs."
+		)
 
 		version_label = QtWidgets.QLabel(
 			f"<a href='https://github.com/zWolfrost/strindex'>v{strindex.__version__}</a>"
@@ -378,6 +397,11 @@ class MainStrindexGUI(BaseStrindexGUI):
 
 		self.tab_widget.currentChanged.emit(0)
 
+	def log_message(self, msg: str):
+		if hasattr(self, "logs_widget"):
+			self.logs_widget.textCursor().movePosition(QtGui.QTextCursor.MoveOperation.End)
+			self.logs_widget.appendPlainText(msg)
+
 	def keyPressEvent(self, event: QtGui.QKeyEvent):
 		if event.key() == QtCore.Qt.Key.Key_F1:
 			self.show_message(
@@ -395,31 +419,31 @@ class CreateGUI(BaseStrindexGUI):
 	def setup(self):
 		self.create_file_selection(line_text="*Select a binary file")
 
-		self.create_lineedit(
+		self.create_line_edit(
 			"(Optional) Minimum length of strings to extract (default: 3)",
 			tooltip=StrindexSettings.get_doc("min_length")
 		)
 		self.create_padding(1)
 
-		self.create_lineedit(
+		self.create_line_edit(
 			"(Optional) Prefix bytes hex (comma-separated) e.g.: 24c7442404,ec04c70424",
 			tooltip=StrindexSettings.get_doc("prefix_bytes")
 		)
 		self.create_padding(1)
 
-		self.create_lineedit(
+		self.create_line_edit(
 			"(Optional) Suffix bytes hex (comma-separated) e.g.: 24c7442404,ec04c70424",
 			tooltip=StrindexSettings.get_doc("suffix_bytes")
 		)
 		self.create_padding(1)
 
-		self.create_lineedit(
+		self.create_line_edit(
 			"(Optional) Range offsets hex (comma-separated) e.g.: 018bc5ec:01a09fb1,00441078:0060e501",
 			tooltip=StrindexSettings.get_doc("ranges")
 		)
 		self.create_padding(1)
 
-		self.create_lineedit(
+		self.create_line_edit(
 			"(Optional) Whitelisted character sets (comma-separated) e.g.: latin,cyrillic",
 			tooltip=StrindexSettings.get_doc("whitelist")
 		)
@@ -553,13 +577,13 @@ class FilterGUI(BaseStrindexGUI):
 		self.create_grid_layout(2).setColumnStretch(0, 1)
 
 
-class DeltaGUI(BaseStrindexGUI):
+class DiffGUI(BaseStrindexGUI):
 	def setup(self):
 		self.create_strindex_selection(line_text="*Select a strindex to diff from")
 		self.create_strindex_selection(line_text="*Select a strindex to diff against")
 
 		self.create_action_button(
-			text="Delta strindex",
+			text="Diff strindex",
 			progress_text="Subtracting... %p%",
 			callback=lambda strdex1, strdex2: strindex.core.diff(strdex1, strdex2, None)
 		)
@@ -595,3 +619,19 @@ class SpellcheckGUI(BaseStrindexGUI):
 		self.create_padding(1)
 
 		self.create_grid_layout(2).setColumnStretch(0, 1)
+
+
+class LogsGUI(BaseStrindexGUI):
+	logs_widget: QtWidgets.QPlainTextEdit
+
+	def __init__(self, logs_widget: QtWidgets.QPlainTextEdit):
+		self.logs_widget = logs_widget
+		super().__init__()
+
+	def setup(self):
+		self.logs_widget.setReadOnly(True)
+		self.logs_widget.setFont(QtGui.QFont("monospace"))
+		self.logs_widget.setFixedHeight(self.fontMetrics().height() * 16)
+		self._widgets.append(self.logs_widget)
+
+		self.create_grid_layout(1).setColumnStretch(0, 1)

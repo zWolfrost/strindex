@@ -4,7 +4,6 @@ import gzip
 import io
 import re
 import tarfile
-import time
 import tomllib
 import zlib
 from collections.abc import Callable, Generator
@@ -30,11 +29,16 @@ class Print:
 		ERROR = "\033[91m"
 		RESET = "\033[0m"
 
+	global_callback: Callable[[str], None]
+
 	quiet_mode = True
 	color_mode = True
 
 	@classmethod
 	def print(cls, msg: str, tag: str | None = None, level: str | None = None, **kwargs):
+		if hasattr(Print, "global_callback"):
+			Print.global_callback(msg)
+
 		if not cls.quiet_mode:
 			tag = f"[{tag}] " if tag is not None and not msg.startswith("[") else ""
 			if cls.color_mode and level:
@@ -64,52 +68,41 @@ class Progress:
 	""" A class to handle progress printing. """
 
 	global_instance: "Progress"
-	global_callback: Callable[["Progress"], None]
-
 	global_instance_priority: int
 
+	global_callback: Callable[["Progress"], None]
+
+	step: int
 	total: int
-	limit: int
-	delta: int
-	round: int
-	percent: float
-	start: float
+	decimals: int
 
 	def __init__(self, total: int, decimals: int = 0):
 		assert total > 0, "Total must be greater than 0."
+		self.step = -1
 		self.total = total
-		self.limit = 0
-		self.delta = max(1, total // (10 ** (decimals + 2)))
-		self.round = decimals
-		self.percent = 0
-		self.start = time.time()
-		self(0)
+		self.decimals = decimals
+		self()
 
-	def __call__(self, iteration: int | None = None):
-		if iteration is None:
-			iteration = self.limit
-		if iteration >= self.limit and self.percent < 100:
-			self.limit += self.delta
-			self.percent = round(iteration / self.total * 100, self.round)
-			if (hasattr(Progress, "global_instance") and self is Progress.global_instance
-				and hasattr(Progress, "global_callback")):
-					Progress.global_callback(self)
-			if self.total >= 100:
-				Print.debug(f"\r{self.percent:.{self.round}f}% ({iteration}/{self.total})",
-					end=("\r" if self.percent >= 100 else ""))
-			#if self.percent >= 100:
-			#	Print.debug(f"Action completed in {time.time() - self.start:.2f}s.")
+	def __call__(self):
+		if self.step < self.total:
+			self.step += 1
+		if (hasattr(Progress, "global_instance") and self is Progress.global_instance
+			and hasattr(Progress, "global_callback")):
+				Progress.global_callback(self)
+		if self.total >= 100:
+			Print.debug(f"\r{self.percent:.{self.decimals}f}% ({self.step}/{self.total})",
+				end=("\r" if self.percent >= 100 else ""))
+
+	@property
+	def percent(self) -> float:
+		return round(self.step / self.total * 100, self.decimals)
 
 	@classmethod
-	def global_mark[**P, T](cls, func: Callable[P, T]) -> Callable[P, T]:
-		""" Decorator to mark a function for progress printing. """
+	def global_step[**P, T](cls, func: Callable[P, T]) -> Callable[P, T]:
+		""" Decorator to mark a function that adds a step to progress. """
 		@functools.wraps(func)
 		def wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
-			#Print.debug(f"{func.__name__}() started: ", end="")
-			#if hasattr(Progress, "global_instance"):
-			#	Progress.global_instance()
 			result = func(*args, **kwargs)
-			#Print.debug(f"{func.__name__}() completed: ", end="")
 			if hasattr(Progress, "global_instance"):
 				Progress.global_instance()
 			return result
@@ -448,7 +441,7 @@ class Strindex:
 		)
 
 	@classmethod
-	@Progress.global_mark
+	@Progress.global_step
 	def read(cls, filepath: str | Path, allow_empty: bool = False) -> "Strindex":
 		""" Parses a strindex file and returns a Strindex object with the data. """
 
@@ -514,7 +507,7 @@ class Strindex:
 				yield f
 			return
 
-	@Progress.global_mark
+	@Progress.global_step
 	def write(self, filepath: str | Path):
 		""" Saves the strindex data to a file. """
 
@@ -618,7 +611,7 @@ class Strindex:
 		if self.strings:
 			del self.strings[i]
 
-	@Progress.global_mark
+	@Progress.global_step
 	def __sub__(self, other: "Strindex") -> "Strindex":
 		if not isinstance(other, Strindex):
 			return NotImplemented
@@ -645,7 +638,7 @@ class Strindex:
 
 		return strindex_1
 
-	@Progress.global_mark
+	@Progress.global_step
 	def __or__(self, other: "Strindex") -> "Strindex":
 		if not isinstance(other, Strindex):
 			return NotImplemented
@@ -689,11 +682,11 @@ class FileBuffer(bytearray):
 	byte_order: str
 
 	@classmethod
-	@Progress.global_mark
+	@Progress.global_step
 	def read(cls, filepath: str | Path):
 		return cls(Path(filepath).read_bytes())
 
-	@Progress.global_mark
+	@Progress.global_step
 	def write(self, filepath: str | Path):
 		return Path(filepath).write_bytes(self)
 
@@ -701,7 +694,7 @@ class FileBuffer(bytearray):
 		return type(self)(self)
 
 	# Algorithms
-	@Progress.global_mark
+	@Progress.global_step
 	def strings_find(
 		self,
 		sep: bytes = b"\x00",
@@ -721,7 +714,7 @@ class FileBuffer(bytearray):
 			[(r.start, r.stop) for r in (ranges or [])]
 		)
 
-	@Progress.global_mark
+	@Progress.global_step
 	def strings_search_ordered(
 		self,
 		search_lst: list[bytes],
@@ -754,7 +747,7 @@ class FileBuffer(bytearray):
 			indices.append(found_index + prefix_length)
 		return indices
 
-	@Progress.global_mark
+	@Progress.global_step
 	def strings_search(
 		self,
 		search_lst: list[bytes],
