@@ -440,7 +440,7 @@ def help_whitelist():
 
 
 def get_parser() -> argparse.ArgumentParser:
-	ACTIONS = (create, patch, unpatch, infer, update, filter, diff, merge, spellcheck, gui)
+	ACTIONS = (create, patch, unpatch, update, infer, filter, diff, merge, spellcheck, gui)
 
 	parser = argparse.ArgumentParser(
 		prog="strindex",
@@ -500,7 +500,7 @@ def get_parser() -> argparse.ArgumentParser:
 
 	create_parser.description = (
 		"For more information about the following options,\n"
-		"as well a showcase of a valid strindex file, please refer to\n"
+		"as well as a showcase of a valid strindex file, please refer to\n"
 		"https://github.com/zWolfrost/strindex/blob/main/strindex_example.txt"
 	)
 
