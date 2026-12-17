@@ -135,6 +135,7 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 				progress_bar.setValue(progress.percent)
 
 			def callback_except(e):
+				window.log_message(f"[{type(e).__name__}] {e}")
 				self.show_message(str(e), QtWidgets.QMessageBox.Icon.Critical)
 				callback_finally()
 
