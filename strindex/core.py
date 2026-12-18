@@ -1,5 +1,4 @@
 import argparse
-import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -515,9 +514,6 @@ def get_parser() -> argparse.ArgumentParser:
 
 def main(sysargs: list[str] | None = None) -> None:
 	try:
-		if sys.platform == "win32":
-			subprocess.run([""], check=False) # noqa: S607
-
 		Print.quiet_mode = False
 
 		args = get_parser().parse_args(sysargs)
