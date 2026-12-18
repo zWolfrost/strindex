@@ -60,4 +60,10 @@ python_functions = ["test_*"]
 line-length = 120
 
 [tool.ruff.lint]
-extend-select = ["B", "C4", "ISC", "ICN", "PIE", "T20", "Q", "RET", "SIM", "TID", "TC", "ARG", "PTH", "E", "RUF"]
+extend-select = ["ALL"]
+extend-ignore = [
+    "ANN002", "ANN003", "ANN201", "ANN202", "ANN202", "ANN204", "ANN205", "C901", "COM812", "CPY001",
+    "D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107", "D202", "D203", "D205", "D206", "D212",
+    "EM101", "EM102", "FBT001", "FBT002", "FIX", "INP001", "N806", "PLC0415", "PLR0912", "PLR0915", "PLR2004",
+    "PYI021", "S101", "S105", "SLF001", "TRY003", "TRY301", "W191"
+]

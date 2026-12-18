@@ -1,5 +1,6 @@
 import signal
 import sys
+import typing
 from collections.abc import Callable
 from pathlib import Path
 
@@ -17,13 +18,13 @@ class CallbackWorker(QtCore.QThread):
 	sig_except = QtCore.Signal(Exception)
 	sig_else = QtCore.Signal(object)
 
-	def __init__(self, callback):
+	def __init__(self, callback: Callable):
 		super().__init__()
 		self.callback = callback
 
 	def run(self):
-		Print.global_callback = lambda msg: self.sig_print.emit(msg)
-		Progress.global_callback = lambda progress: self.sig_progress.emit(progress)
+		Print.global_callback = self.sig_print.emit
+		Progress.global_callback = self.sig_progress.emit
 
 		try:
 			result = self.callback()
@@ -52,6 +53,7 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 	def setup(self):
 		pass
 
+	@typing.override
 	def closeEvent(self, event: QtGui.QCloseEvent):
 		worker: CallbackWorker = self._callback_worker
 		if worker is not None and worker.isRunning():
@@ -70,7 +72,7 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 		event.accept()
 
 	@staticmethod
-	def parse_widgets(args):
+	def parse_widgets(args: list[QtWidgets.QWidget]) -> list[object]:
 		parsed_args = []
 		for arg in args:
 			if isinstance(arg, QtWidgets.QLineEdit):
@@ -118,7 +120,7 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 		def callback_worker_start():
 			window: MainStrindexGUI = self.window()
 			window.setEnabled(False)
-			window.log_message(f"{'='*20} {text.split()[0].upper()} ACTION STARTED {'='*20}")
+			window.log_message(f"{'='*20} {text.split(maxsplit=1)[0].upper()} ACTION STARTED {'='*20}")
 
 			progress_bar.setValue(0)
 			self.layout().replaceWidget(action_button, progress_bar)
@@ -134,12 +136,12 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 			def callback_progress(progress: Progress):
 				progress_bar.setValue(progress.percent)
 
-			def callback_except(e):
+			def callback_except(e: Exception):
 				window.log_message(f"[{type(e).__name__}] {e}")
 				self.show_message(str(e), QtWidgets.QMessageBox.Icon.Critical)
 				callback_finally()
 
-			def callback_else(result):
+			def callback_else(result: object):
 				progress_bar.setValue(100)
 				self.show_message(str(result), QtWidgets.QMessageBox.Icon.Information)
 				callback_finally()
@@ -242,12 +244,12 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 	def create_padding(self, padding: int):
 		self._widgets += [None] * padding
 
-	def browse_files(self, caption, filter):
-		if filepath := QtWidgets.QFileDialog.getOpenFileName(self, caption, "", filter)[0]:
+	def browse_files(self, caption: str, browse_filter: str) -> str | None:
+		if filepath := QtWidgets.QFileDialog.getOpenFileName(self, caption, "", browse_filter)[0]:
 			return filepath
 		return None
 
-	def browse_directories(self, caption):
+	def browse_directories(self, caption: str) -> str | None:
 		if dirpath := QtWidgets.QFileDialog.getExistingDirectory(self, caption, ""):
 			return dirpath
 		return None
@@ -258,7 +260,11 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 		diff_size = target_rect.size() - self.frameGeometry().size()
 		self.move(target_rect.x() + diff_size.width() // 2, target_rect.y() + diff_size.height() // 2)
 
-	def show_message(self, text: str, icon = QtWidgets.QMessageBox.Icon.NoIcon) -> QtWidgets.QMessageBox:
+	def show_message(
+		self,
+		text: str,
+		icon: QtWidgets.QMessageBox.Icon = QtWidgets.QMessageBox.Icon.NoIcon
+	) -> QtWidgets.QMessageBox:
 		msg = QtWidgets.QMessageBox()
 		msg.setWindowTitle(self.windowTitle())
 		msg.setWindowIcon(self.windowIcon())
@@ -314,8 +320,8 @@ class MainStrindexGUI(BaseStrindexGUI):
 
 	def set_custom_size(self):
 		if hasattr(self, "tab_widget"):
-			max_tab_height = max(self.tab_widget.widget(i).sizeHint().height() for i in range(self.tab_widget.count()))
-			height_hint = self.tab_widget.currentWidget().sizeHint().height() + self.sizeHint().height() - max_tab_height
+			max_height = max(self.tab_widget.widget(i).sizeHint().height() for i in range(self.tab_widget.count()))
+			height_hint = self.tab_widget.currentWidget().sizeHint().height() + self.sizeHint().height() - max_height
 		else:
 			height_hint = self.sizeHint().height()
 
@@ -387,8 +393,8 @@ class MainStrindexGUI(BaseStrindexGUI):
 		icon.loadFromData(QtCore.QByteArray.fromBase64(ICON_BASE64.encode()), "PNG")
 		self.setWindowIcon(icon)
 
-		self.setWindowFlag(QtCore.Qt.WindowType.WindowFullscreenButtonHint, False)
-		self.setWindowFlag(QtCore.Qt.WindowType.WindowMaximizeButtonHint, False)
+		self.setWindowFlag(QtCore.Qt.WindowType.WindowFullscreenButtonHint, on=False)
+		self.setWindowFlag(QtCore.Qt.WindowType.WindowMaximizeButtonHint, on=False)
 
 		self.set_custom_appearance()
 
@@ -401,6 +407,7 @@ class MainStrindexGUI(BaseStrindexGUI):
 			self.logs_widget.textCursor().movePosition(QtGui.QTextCursor.MoveOperation.End)
 			self.logs_widget.appendPlainText(msg)
 
+	@typing.override
 	def keyPressEvent(self, event: QtGui.QKeyEvent):
 		if event.key() == QtCore.Qt.Key.Key_F1:
 			self.show_message(
@@ -478,7 +485,7 @@ class CreateGUI(BaseStrindexGUI):
 					_minimal = minimal,
 					_comment = comment,
 					force_mode = force_mode,
-					min_length = min_length if min_length else 3,
+					min_length = min_length or 3,
 					prefix_bytes = prefix.split(",") if prefix else [],
 					suffix_bytes = suffix.split(",") if suffix else [],
 					ranges = ranges.split(",") if ranges else [],
@@ -555,7 +562,7 @@ class InferGUI(BaseStrindexGUI):
 		self.create_action_button(
 			text="Infer information",
 			progress_text="Inferring... %p%",
-			callback=lambda file, strdex: strindex.core.infer(file, strdex)
+			callback=lambda file, strdex: strindex.core.infer(file, strdex) # noqa: PLW0108
 		)
 		self.create_padding(1)
 
@@ -631,6 +638,7 @@ class LogsGUI(BaseStrindexGUI):
 		self.logs_widget.setReadOnly(True)
 		self.logs_widget.setFont(QtGui.QFont("monospace"))
 		self.logs_widget.setFixedHeight(self.fontMetrics().height() * 16)
+		self.logs_widget.setPlaceholderText("Logs will appear here...")
 		self._widgets.append(self.logs_widget)
 
 		self.create_grid_layout(1).setColumnStretch(0, 1)

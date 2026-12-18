@@ -1,6 +1,7 @@
 import argparse
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import strindex
@@ -201,7 +202,7 @@ def infer(binary_filepath: str | Path, strindex_filepath: str | Path) -> str:
 
 	STRINDEX_FIXED_POINTERS = flat_list(strindex.get_type_pointers(Strindex.Type.FIXED))
 
-	def infer_affixes(start_fun, end_fun):
+	def infer_affixes(start_fun: Callable, end_fun: Callable) -> bool:
 		nonlocal infer_output
 
 		got_any = False
@@ -244,7 +245,7 @@ def infer(binary_filepath: str | Path, strindex_filepath: str | Path) -> str:
 	return Print.info(infer_output)
 
 
-def filter(strindex_filepath: str | Path, strindex_filtered_filepath: str | Path | None) -> str:
+def filter(strindex_filepath: str | Path, strindex_filtered_filepath: str | Path | None) -> str: # noqa: A001
 	"""
 	Filter a strindex by detected language, wordlist or length.
 	Those can be specified in the strindex settings.
@@ -281,10 +282,11 @@ def filter(strindex_filepath: str | Path, strindex_filtered_filepath: str | Path
 	Progress.global_instance()
 
 	def is_source_language(string: str) -> bool:
+		MIN_CONFIDENCE_VALUE = 0.5
 		string_clean = strindex.settings.clean_string(string)
 		confidence = detector.compute_language_confidence_values(string_clean)[0]
 		isocode_639_1 = IsoCode639_1.from_str(strindex.settings.source_language.upper())
-		return confidence.language.iso_code_639_1 == isocode_639_1 and confidence.value > 0.5
+		return confidence.language.iso_code_639_1 == isocode_639_1 and confidence.value > MIN_CONFIDENCE_VALUE
 
 	for i, string in reversed(list(enumerate(strindex.get_overwrite_or_original()))):
 		if (
@@ -413,10 +415,8 @@ def spellcheck(strindex_filepath: str | Path, strindex_spellcheck_filepath: str 
 	return Print.success(f"Created spellcheck file at\n{strindex_spellcheck_filepath}")
 
 
-def gui() -> None:
-	"""
-	Open strindex in GUI mode.
-	"""
+def gui():
+	"""Open strindex in GUI mode."""
 
 	try:
 		from strindex.gui import MainStrindexGUI
@@ -429,7 +429,7 @@ def gui() -> None:
 
 
 
-def help_whitelist():
+def help_whitelist() -> str:
 	prnt = Print.info("Available whitelist character sets:\n", end="")
 	for key, value in StrindexSettings.CHARACTER_SETS.items():
 		prnt += Print.info(f'\n"{key}":', end="")
@@ -513,10 +513,10 @@ def get_parser() -> argparse.ArgumentParser:
 	return parser
 
 
-def main(sysargs=None):
+def main(sysargs: list[str] | None = None) -> None:
 	try:
 		if sys.platform == "win32":
-			subprocess.run("", shell=True, check=False) # HACK: Fixes color on cmd.exe
+			subprocess.run([""], check=False) # noqa: S607
 
 		Print.quiet_mode = False
 

@@ -19,7 +19,7 @@ from strindex.strings_find_fast import strings_find_fast
 
 
 class Print:
-	""" A wrapper for the print function. """
+	"""A wrapper for the print function."""
 
 	class PrintLevel:
 		DEBUG = ""
@@ -35,7 +35,7 @@ class Print:
 	color_mode = True
 
 	@classmethod
-	def print(cls, msg: str, tag: str | None = None, level: str | None = None, **kwargs):
+	def print(cls, msg: str, tag: str | None = None, level: str | None = None, **kwargs) -> str:
 		if hasattr(Print, "global_callback"):
 			Print.global_callback(msg)
 
@@ -65,7 +65,7 @@ class Print:
 
 
 class Progress:
-	""" A class to handle progress printing. """
+	"""A class to handle progress printing."""
 
 	global_instance: "Progress"
 	global_instance_priority: int
@@ -91,7 +91,7 @@ class Progress:
 				Progress.global_callback(self)
 		if self.total >= 100:
 			Print.debug(f"\r{self.percent:.{self.decimals}f}% ({self.step}/{self.total})",
-				end=("\r" if self.percent >= 100 else ""))
+				end=("\r" if self.step == self.total else ""))
 
 	@property
 	def percent(self) -> float:
@@ -99,7 +99,7 @@ class Progress:
 
 	@classmethod
 	def global_step[**P, T](cls, func: Callable[P, T]) -> Callable[P, T]:
-		""" Decorator to mark a function that adds a step to progress. """
+		"""Mark a function that adds a step to progress."""
 		@functools.wraps(func)
 		def wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
 			result = func(*args, **kwargs)
@@ -195,16 +195,16 @@ class StrindexSettings:
 
 	@classmethod
 	def toml_parse(cls, toml_str: str) -> "StrindexSettings":
-		""" Reads the settings from TOML data. """
+		"""Read the settings from TOML data."""
 		try:
 			return cls(**tomllib.loads(toml_str), _raw=toml_str)
 		except Exception as e:
 			raise ValueError(f"Error parsing Strindex TOML header:\n{e}") from e
 
 	def toml_dumps(self) -> str: # HACK: It's best not to require tomli-w just for this
-		""" Dumps the settings to a TOML string. """
+		"""Dump the settings to a TOML string."""
 
-		def formatter(val):
+		def formatter(val: object) -> str:
 			if isinstance(val, list):
 				return "[ " + ", ".join(formatter(v) for v in val) + " ]"
 			if isinstance(val, dict):
@@ -221,7 +221,7 @@ class StrindexSettings:
 		return dumps
 
 	def get_changed(self) -> dict:
-		""" Returns a dictionary with the settings that are different from the default settings. """
+		"""Return a dictionary with the settings that are different from the default settings."""
 		CURRENT_SETTINGS = self.get_dict()
 		DEFAULT_SETTINGS = StrindexSettings().get_dict()
 		return {k: v for k, v in CURRENT_SETTINGS.items() if DEFAULT_SETTINGS.get(k) != v}
@@ -268,32 +268,32 @@ class StrindexSettings:
 		return re.sub(self.clean_pattern, "", string)
 
 	def patch_replace_string(self, string: str) -> str:
-		""" Replaces the strings in the patch with the new strings. """
+		"""Replace the strings in the patch with the new strings."""
 		for key, value in self.patch_replace.items():
 			string = string.replace(key, value)
 		return string
 
 	def matches_prefix(self, data: bytearray, beg_offset: int) -> bool:
-		""" Checks if the data at the given offset matches any of the prefixes. """
+		"""Check if the data at the given offset matches any of the prefixes."""
 		return any(data[beg_offset - len(p):beg_offset] == p for p in self.prefix_bytes) if self.prefix_bytes else True
 
 	def matches_suffix(self, data: bytearray, end_offset: int) -> bool:
-		""" Checks if the data at the given offset matches any of the suffixes. """
+		"""Check if the data at the given offset matches any of the suffixes."""
 		return any(data[end_offset:end_offset + len(s)] == s for s in self.suffix_bytes) if self.suffix_bytes else True
 
 	def is_in_any_range(self, val: int) -> bool:
-		""" Checks if the value is in any of the ranges. """
+		"""Check if the value is in any of the ranges."""
 		return any(val in r for r in self.ranges) if self.ranges else True
 
 	def is_in_whitelist(self, string: str) -> bool:
-		""" Checks if the string is whitelisted. """
+		"""Check if the string is whitelisted."""
 		return all(char in self._whitelist_set for char in string) if self._whitelist_set else True
 
 	def get_dict(self) -> dict:
 		return {k: v for k, v in vars(self).items() if not k.startswith("_")}
 
 	@staticmethod
-	def get_doc(var):
+	def get_doc(var: str) -> str | None:
 		return next((f.metadata.get("help") for f in dataclasses.fields(StrindexSettings) if f.name == var), None)
 
 	def __str__(self) -> str:
@@ -301,7 +301,7 @@ class StrindexSettings:
 
 
 class Strindex:
-	""" A class to parse and create strindex files. """
+	"""A class to parse and create strindex files."""
 
 	settings: StrindexSettings
 
@@ -338,7 +338,7 @@ class Strindex:
 
 
 	def get_type_pointers(self, ch_type: "Strindex.Type") -> list[list[int]] | tuple[list[str], list[list[bool]]]:
-		res = [pointers for type, pointers in zip(self.types, self.pointers, strict=True) if type == ch_type]
+		res = [pointers for s_type, pointers in zip(self.types, self.pointers, strict=True) if s_type == ch_type]
 		if ch_type == Strindex.Type.FIXED:
 			return res
 		if ch_type == Strindex.Type.DYNAMIC:
@@ -346,20 +346,20 @@ class Strindex:
 		raise ValueError(f"Invalid strindex type: {ch_type}.")
 
 	def get_type_strings(self, ch_type: "Strindex.Type") -> list[str]:
-		return [string for type, string in zip(self.types, self.strings, strict=True) if type == ch_type]
+		return [string for s_type, string in zip(self.types, self.strings, strict=True) if s_type == ch_type]
 
 
 	def get_overwrite_or_original(self) -> list[str]:
 		return [
-			(string if type == Strindex.Type.FIXED else pointers[0])
-			for type, pointers, string in zip(self.types, self.pointers, self.strings, strict=True)
+			(string if s_type == Strindex.Type.FIXED else pointers[0])
+			for s_type, pointers, string in zip(self.types, self.pointers, self.strings, strict=True)
 		]
 
 	def get_identifications(self) -> list[str]:
 		ids = []
 		last_offset = 0
-		for type, pointers in zip(self.types, self.pointers, strict=True):
-			if type == Strindex.Type.FIXED:
+		for s_type, pointers in zip(self.types, self.pointers, strict=True):
+			if s_type == Strindex.Type.FIXED:
 				for p in pointers:
 					if p > last_offset:
 						last_offset = p
@@ -367,7 +367,7 @@ class Strindex:
 				else:
 					last_offset = pointers[0]
 				ids.append(str(last_offset))
-			if type == Strindex.Type.DYNAMIC:
+			if s_type == Strindex.Type.DYNAMIC:
 				ids.append(pointers[0])
 		return ids
 
@@ -443,7 +443,7 @@ class Strindex:
 	@classmethod
 	@Progress.global_step
 	def read(cls, filepath: str | Path, allow_empty: bool = False) -> "Strindex":
-		""" Parses a strindex file and returns a Strindex object with the data. """
+		"""Parse a strindex file and returns a Strindex object with the data."""
 
 		filepath = Path(filepath)
 
@@ -508,8 +508,8 @@ class Strindex:
 			return
 
 	@Progress.global_step
-	def write(self, filepath: str | Path):
-		""" Saves the strindex data to a file. """
+	def write(self, filepath: str | Path) -> None:
+		"""Save the strindex data to a file."""
 
 		filepath = Path(filepath)
 
@@ -533,13 +533,12 @@ class Strindex:
 		with filepath.open("w", encoding="utf-8", newline="\n") as f:
 			if self.settings._raw is not None:
 				f.write(self.settings._raw)
+			elif self.settings._minimal:
+				f.write(self.settings.toml_dumps())
 			else:
-				if self.settings._minimal:
-					f.write(self.settings.toml_dumps())
-				else:
-					f.write(HEADER_INFO + "\n" + self.settings.toml_dumps() + "\n")
-					if len(self) > 0:
-						f.write(DYNAMIC_INFO if self.settings._dynamic else FIXED_INFO)
+				f.write(HEADER_INFO + "\n" + self.settings.toml_dumps() + "\n")
+				if len(self) > 0:
+					f.write(DYNAMIC_INFO if self.settings._dynamic else FIXED_INFO)
 
 			f.writelines(self.dump_body_entry(i) for i in range(len(self)))
 
@@ -561,7 +560,7 @@ class Strindex:
 
 
 	def normalize_to_fixed(self, full_lst_offsets: list[int], full_lst_strings: list[str]):
-		""" Converts dynamic strings to fixed strings and deletes them if necessary. """
+		"""Convert dynamic strings to fixed strings and deletes them if necessary."""
 
 		assert len(full_lst_strings) == len(full_lst_offsets), \
 			"The full string and offset lists must be the same length."
@@ -593,7 +592,7 @@ class Strindex:
 				self.strings[i] = self.external[self.strings[i]]
 
 
-	def __len__(self):
+	def __len__(self) -> int:
 		lst_lengths = (len(self.types), len(self.pointers), len(self.strings))
 
 		assert len({length for length in lst_lengths if length > 0}) <= 1, (
@@ -664,18 +663,20 @@ class Strindex:
 		return strindex_1
 
 	def __str__(self) -> str:
+		MAX_ENTRIES = 10
+
 		def dump_body_range(indexes: range) -> str:
 			return "\n".join(self.dump_body_entry(i).replace("\n", "\t") for i in indexes)
 
 		return str(self.settings) + ((
 			"\n" + dump_body_range(range(3)) +
-			(f"\n...{len(self) - 6} more...\n" if len(self) > 10 else "") +
+			(f"\n...{len(self) - 6} more...\n" if len(self) > MAX_ENTRIES else "") +
 			dump_body_range(range(len(self) - 3, len(self)))
-		) if len(self) > 10 else dump_body_range(range(len(self))))
+		) if len(self) > MAX_ENTRIES else dump_body_range(range(len(self))))
 
 
 class FileBuffer(bytearray):
-	""" A class to handle bytearrays with additional methods and shorthands focused on file manipulation. """
+	"""A class to handle bytearrays with additional methods and shorthands focused on file manipulation."""
 
 	cursor: int
 	byte_length: int
@@ -683,11 +684,11 @@ class FileBuffer(bytearray):
 
 	@classmethod
 	@Progress.global_step
-	def read(cls, filepath: str | Path):
+	def read(cls, filepath: str | Path) -> "FileBuffer":
 		return cls(Path(filepath).read_bytes())
 
 	@Progress.global_step
-	def write(self, filepath: str | Path):
+	def write(self, filepath: str | Path) -> int:
 		return Path(filepath).write_bytes(self)
 
 	def copy(self) -> "FileBuffer":
@@ -702,7 +703,7 @@ class FileBuffer(bytearray):
 		ranges: list[range] | None = None
 	) -> list[tuple[str, int, int]]:
 		"""
-		Returns all strings in a bytearray, separated by a given separator.
+		Return all strings in a bytearray, separated by a given separator.
 		Skips strings that contain control characters and ones that are not valid UTF-8.
 		Implemented in C for speed.
 		"""
@@ -722,9 +723,10 @@ class FileBuffer(bytearray):
 		suffix: bytes = b"\x00"
 	) -> list[int]:
 		"""
-		Returns the index of the first occurrence of every search list string in a bytearray.
+		Return the index of the first occurrence of every search list string in a bytearray.
 		Can only can work for search lists that are ordered by occurrence order.
 		"""
+		MAX_MISSES = 1000
 
 		search_lst = [search.encode("utf-8") if isinstance(search, str) else search for search in search_lst]
 		indices = []
@@ -736,9 +738,9 @@ class FileBuffer(bytearray):
 			if found_index == -1:
 				indices.append(None)
 				misses += 1
-				if misses > 1000:
+				if misses > MAX_MISSES:
 					raise ValueError(
-						"More than 1000 strings not found.\n"
+						f"More than {MAX_MISSES} strings not found.\n"
 						"Please make sure the search list is ordered by occurrence order\n"
 						"and that the strings are present in the bytearray."
 					)
@@ -755,7 +757,7 @@ class FileBuffer(bytearray):
 		suffixes: list[bytes] | None = None
 	) -> list[list[int]]:
 		"""
-		Returns a list containing the indexes of each occurrence of every search list string in the bytearray.
+		Return a list containing the indexes of each occurrence of every search list string in the bytearray.
 		Uses Aho-Corasick algorithm.
 		"""
 
@@ -879,9 +881,9 @@ class FileBuffer(bytearray):
 		)
 
 		for string, pointers in zip(temp_strindex["strings"], temp_strindex["pointers"], strict=True):
-			pointers = [p for p in pointers if strindex.settings.is_in_any_range(p)]
-			if pointers:
-				strindex.pointers.append(pointers)
+			valid_pointers = [p for p in pointers if strindex.settings.is_in_any_range(p)]
+			if valid_pointers:
+				strindex.pointers.append(valid_pointers)
 				strindex.strings.append(string)
 
 		Print.debug(f"Found pointers for {len(strindex)} strings out of {len(temp_strindex['strings'])}.")
@@ -964,7 +966,7 @@ class FileBuffer(bytearray):
 
 	@property
 	def hash(self) -> str:
-		""" Hash is CRC32 """
+		"""Return a CRC32 hash of the binary data."""
 		return f"{zlib.crc32(self):08x}"
 
 	@property

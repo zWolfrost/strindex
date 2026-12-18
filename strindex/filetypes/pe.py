@@ -41,31 +41,31 @@ class PEFileWrapper(pefile.PE):
 
 	@staticmethod
 	def _align_up(value: int, alignment: int) -> int:
-		""" Rounds value up to the next multiple of alignment (which must be a power of two). """
+		"""Round the value up to the next multiple of alignment (which must be a power of two)."""
 		return (value + alignment - 1) & ~(alignment - 1)
 
 
 	def get_next_section_rva(self) -> int:
-		""" Returns the RVA where a new PE section would start. """
+		"""Return the RVA where a new PE section would start."""
 		return self._align_up(self.OPTIONAL_HEADER.SizeOfImage, self.OPTIONAL_HEADER.SectionAlignment)
 
 	def get_next_section_va(self) -> int:
-		""" Returns the VA where a new PE section would start. """
+		"""Return the VA where a new PE section would start."""
 		return self.get_next_section_rva() + self.OPTIONAL_HEADER.ImageBase
 
 	def get_va_from_offset(self, offset: int) -> int | None:
-		""" Returns the VA of the specified offset. """
+		"""Return the VA of the specified offset."""
 		va = self.get_rva_from_offset(offset)
 		return va + self.OPTIONAL_HEADER.ImageBase if va is not None else None
 
 
-	def add_header_space(self):
+	def add_header_space(self) -> None:
 		"""
-			To make space for a new section header a buffer filled with nulls is added at the
-			end of the headers. The buffer has the size of one file alignment.
-			The data between the last section header and the end of the headers is copied to
-			the new space (everything moved by the size of one file alignment).
-			If any data directory entry points to the moved data the pointer is adjusted.
+		To make space for a new section header a buffer filled with nulls is added at the
+		end of the headers. The buffer has the size of one file alignment.
+		The data between the last section header and the end of the headers is copied to
+		the new space (everything moved by the size of one file alignment).
+		If any data directory entry points to the moved data the pointer is adjusted.
 		"""
 
 		data = b"\x00" * self.OPTIONAL_HEADER.FileAlignment
@@ -124,13 +124,13 @@ class PEFileWrapper(pefile.PE):
 
 	def add_section(self, name: bytes, data: bytes, characteristics: int) -> None:
 		"""
-			Tested with pefile 1.2.10-123 on 32bit PE executable files.
-			An implementation to push a section header to the section table of a PE file.
+		Add the section, specified by the functions parameters, at the end of the section table.
+		If the space to add an additional section header is insufficient, a buffer is inserted
+		after SizeOfHeaders. Data between the last section header and the end of SizeOfHeaders
+		is copied to +1 FileAlignment. Data directory entries pointing to this data are fixed.
 
-			Adds the section, specified by the functions parameters, at the end of the section table.
-			If the space to add an additional section header is insufficient, a buffer is inserted
-			after SizeOfHeaders. Data between the last section header and the end of SizeOfHeaders
-			is copied to +1 FileAlignment. Data directory entries pointing to this data are fixed.
+		Tested with pefile 1.2.10-123 on 32bit PE executable files.
+		An implementation to push a section header to the section table of a PE file.
 		"""
 
 		if self.FILE_HEADER.NumberOfSections != len(self.sections):
@@ -221,11 +221,11 @@ class PEFileWrapper(pefile.PE):
 
 
 	def section_exists(self, section_name: bytes) -> bool:
-		""" Checks if a section with the specified name exists. """
+		"""Check if a section with the specified name exists."""
 		return any(sect.Name == section_name.ljust(8, b"\x00") for sect in self.sections)
 
 	def get_section_range(self, section_name: bytes) -> range | None:
-		""" Returns the start and end offset of the specified section. """
+		"""Return the start and end offset of the specified section."""
 		for sect in self.sections:
 			if sect.Name == section_name.ljust(8, b"\x00"):
 				return range(sect.PointerToRawData, sect.PointerToRawData + sect.SizeOfRawData)
@@ -234,7 +234,7 @@ class PEFileWrapper(pefile.PE):
 
 	@property
 	def byte_length(self) -> int:
-		""" Returns the byte length of the PE file. """
+		"""Return the byte length of the PE file."""
 		return 4 if self.PE_TYPE == pefile.OPTIONAL_HEADER_MAGIC_PE else 8
 
 
@@ -250,8 +250,8 @@ def create(data: FileBuffer, strindex: Strindex) -> Strindex:
 
 def patch(data: FileBuffer, strindex: Strindex) -> FileBuffer:
 	"""
-		The patching is done by adding a new section to the PE file, containing the new data.
-		The pointers are changed to reference the new data RVAs'.
+	Patch the PE file by adding a new section to the PE file, containing the new data.
+	The pointers are changed to reference the new data RVAs'.
 	"""
 
 	pe = PEFileWrapper(data)

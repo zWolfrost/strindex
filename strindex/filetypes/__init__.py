@@ -1,14 +1,15 @@
 import functools
+from collections.abc import Callable
 
 from strindex.filetypes import force, iff, locres, pe
 from strindex.utils import FileBuffer, ModuleProtocol, Print, Strindex, StrindexSettings
 
 MODULES = [iff, locres, pe]
 
-def force_module_override(force_mode):
-	def decorator(func):
+def force_module_override[**P, T](force_mode: Callable[P, bool]):
+	def decorator(func: Callable[P, T]) -> Callable[P, T]:
 		@functools.wraps(func)
-		def wrapper(self: "ModuleWrapper", *args, **kwargs):
+		def wrapper(self: "ModuleWrapper", *args: P.args, **kwargs: P.kwargs) -> T:
 			if force_mode(*args, **kwargs):
 				prev_module = self.module
 				self.module = force
@@ -25,7 +26,7 @@ def force_module_override(force_mode):
 	return decorator
 
 class ModuleWrapper:
-	""" A class representing a generic module that can be used to extract and patch strings from a filetype. """
+	"""A class representing a generic module that can be used to extract and patch strings from a filetype."""
 
 	module: ModuleProtocol | None
 
@@ -54,8 +55,8 @@ class ModuleWrapper:
 		self.module = module
 
 	@classmethod
-	def detect_from_data(cls, data: FileBuffer):
-		""" returns a ModuleWrapper instance with the correct module for the detected filetype. """
+	def detect_from_data(cls, data: FileBuffer) -> "ModuleWrapper":
+		"""Return a ModuleWrapper instance with the correct module for the detected filetype."""
 		generic_module = cls()
 
 		for module in MODULES:
@@ -70,7 +71,7 @@ class ModuleWrapper:
 		return generic_module
 
 	def init(self, data: FileBuffer) -> FileBuffer:
-		""" Initializes the file data for the module. """
+		"""Initialize the file data for the module."""
 		data = data.copy()
 		data.cursor = 0
 		data.byte_length = self.module.SETTINGS.default_byte_length
@@ -78,12 +79,12 @@ class ModuleWrapper:
 		return data
 
 	def match(self, data: FileBuffer) -> bool:
-		""" Checks if the file is of the target filetype. """
+		"""Check if the file is of the target filetype."""
 		return self.module and self.module.SETTINGS.magic_bytes and data.startswith(self.module.SETTINGS.magic_bytes)
 
 	@force_module_override(lambda _, settings: settings.force_mode)
 	def create(self, data: FileBuffer, settings: StrindexSettings) -> Strindex:
-		""" Creates a Strindex object from the file data. """
+		"""Create a Strindex object from the file data."""
 		empty_strindex = Strindex()
 		empty_strindex.settings = settings
 		strindex = self.module.create(self.init(data), empty_strindex)
@@ -123,7 +124,7 @@ class ModuleWrapper:
 
 	@force_module_override(lambda _, strindex: strindex.settings.force_mode)
 	def patch(self, data: FileBuffer, strindex: Strindex) -> FileBuffer:
-		""" Patches the file data with the Strindex object. """
+		"""Patch the file data with the Strindex object."""
 		strindex.fetch_external()
 
 		if strindex.settings.hash and strindex.settings.hash != data.hash:

@@ -32,13 +32,13 @@ def create(data: FileBuffer, strindex: Strindex) -> Strindex:
 
 def patch(data: FileBuffer, strindex: Strindex) -> FileBuffer:
 	"""
-		The patching is done by increasing both
-		the "FORM" chunk size and the last chunk size to fit the new data.
-		The data is thus contained in the last chunk of the file,
-		to avoid having to change the pointers of the other chunks as well.
-		The pointers are changed to reference the new data.
-		This works fine with gamemaker "data.win" files,
-		and might also work with IFF files in general, but I haven't tested it.
+	Patch the IFF file by increasing both
+	the "FORM" chunk size and the last chunk size to fit the new data.
+	The data is thus contained in the last chunk of the file,
+	to avoid having to change the pointers of the other chunks as well.
+	The pointers are changed to reference the new data.
+	This works fine with gamemaker "data.win" files,
+	and might also work with IFF files in general, but I haven't tested it.
 	"""
 
 	new_data = data.patch_pointers_macro(

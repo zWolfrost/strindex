@@ -1,4 +1,5 @@
 import tempfile
+from collections.abc import Callable
 from contextlib import contextmanager
 from copy import deepcopy
 from pathlib import Path
@@ -22,7 +23,7 @@ def temp_open(*args, **kwargs):
 			f.close()
 			Path(name).unlink(missing_ok=True)
 
-def fixture(func):
+def fixture(func: Callable):
 	return pytest.fixture(scope="module")(func)
 
 def get_file_path(filename: str) -> str:
@@ -111,7 +112,7 @@ def mole_locres_strindex_full_dynamic(mole_locres_strindex_full_fixed: Strindex)
 def test_test_data():
 	# FILES NEEDED FOR TESTING (in ./tests/data/ folder):
 
-	for filepath, hash in (
+	for filepath, file_hash in (
 		("strindex_example.txt", "bd2e3a2a"), # from this repo
 		("locres_strindex.txt",  "791dc7ab"), # from this repo
 		("kz_exe.gz",            "b7230123"), # from this repo
@@ -120,7 +121,7 @@ def test_test_data():
 		("data.win",             "d3d27c56"), # from Undertale
 		("Game.locres",          "e4175036"), # from MOLE
 	):
-		assert get_file_hash(get_file_path(filepath)) == hash
+		assert get_file_hash(get_file_path(filepath)) == file_hash
 
 def test_strindex_rw(strindex_example: Strindex):
 	assert get_strindex_hash(strindex_example) == get_file_hash(get_file_path("strindex_example.txt"))

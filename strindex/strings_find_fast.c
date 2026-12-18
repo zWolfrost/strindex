@@ -114,8 +114,13 @@ static PyObject *strings_find_fast(PyObject *self, PyObject *args) {
 	return result;
 }
 
+PyDoc_STRVAR(strings_find_fast_doc,
+"Find UTF-8 strings separated by a byte separator."
+"Ranges must be sorted by start and non-overlapping."
+);
+
 static PyMethodDef Methods[] = {
-	{"strings_find_fast", strings_find_fast, METH_VARARGS, "Find UTF-8 strings separated by a byte separator."},
+	{"strings_find_fast", strings_find_fast, METH_VARARGS, strings_find_fast_doc},
 	{NULL, NULL, 0, NULL}
 };
 
