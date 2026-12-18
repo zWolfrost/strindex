@@ -6,8 +6,8 @@ from strindex.utils import FileBuffer, ModuleProtocol, Print, Strindex, Strindex
 
 MODULES = [iff, locres, pe]
 
-def force_module_override[**P, T](force_mode: Callable[P, bool]):
-	def decorator(func: Callable[P, T]) -> Callable[P, T]:
+def force_module_override(force_mode: Callable[[], bool]):
+	def decorator[**P, T](func: Callable[P, T]) -> Callable[P, T]:
 		@functools.wraps(func)
 		def wrapper(self: "ModuleWrapper", *args: P.args, **kwargs: P.kwargs) -> T:
 			if force_mode(*args, **kwargs):
