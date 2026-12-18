@@ -162,11 +162,10 @@ cython_debug/
 
 .vscode/
 
-tests/data/*
-!tests/data/strindex_example.txt
-!tests/data/locres_strindex.txt
-!tests/data/kz_exe.gz
-!tests/data/rtu_strindex.txt
+tests/data/data.win
+tests/data/Game.locres
+tests/data/Katana ZERO.exe
+tests/data/rtu_v2_NFB.exe
 
 *.AppImage
 *.exe
