@@ -389,7 +389,7 @@ def export_csv(
 	"""
 	Export a strindex to a CSV file.
 	This is a lossy operation, and the CSV file can only be merged
-	back into its original strindex by using the "Merge CSV" function.
+	back into its original strindex by using the merge_csv function.
 	"""
 
 	strindex_filepath = Path(strindex_filepath)

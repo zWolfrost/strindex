@@ -115,7 +115,7 @@ def test_test_data():
 	for filepath, file_hash in (
 		("strindex_example.txt", "b0127a79"), # from this repo
 		("locres_strindex.txt",  "791dc7ab"), # from this repo
-		("kz_exe.gz",            "b7230123"), # from this repo
+		("kz_exe.tar.gz",        "ef517fdd"), # from this repo
 		("Katana ZERO.exe",      "b40bda78"), # from Katana ZERO
 		("rtu_v2_NFB.exe",       "25f09c38"), # from Radio the Universe Demo
 		("data.win",             "d3d27c56"), # from Undertale
@@ -155,7 +155,7 @@ def test_create_locres(mole_locres_strindex_full_fixed: Strindex):
 
 def test_patch_pe(kz_pe_strindex_full_fixed: Strindex, kz_pe_strindex_part_fixed: Strindex):
 	with temp_open() as temp_strindex, temp_open() as temp_file:
-		strindex.core.patch(get_file_path("Katana ZERO.exe"), get_file_path("kz_exe.gz"), temp_file.name)
+		strindex.core.patch(get_file_path("Katana ZERO.exe"), get_file_path("kz_exe.tar.gz"), temp_file.name)
 		assert get_file_hash(temp_file.name) == "bbb584b4"
 
 		kz_pe_strindex_full_fixed.write(temp_strindex.name)
@@ -246,9 +246,9 @@ def test_infer(kz_pe_strindex_part_fixed: Strindex):
 
 def test_filter():
 	with temp_open() as temp_strindex_in, temp_open() as temp_strindex_out:
-		kz_exe_gz = Strindex.read(get_file_path("kz_exe.gz"))
-		kz_exe_gz.settings = StrindexSettings(min_length=5, whitelist=["latin"])
-		kz_exe_gz.write(temp_strindex_in.name)
+		kz_exe_tar_gz = Strindex.read(get_file_path("kz_exe.tar.gz"))
+		kz_exe_tar_gz.settings = StrindexSettings(min_length=5, whitelist=["latin"])
+		kz_exe_tar_gz.write(temp_strindex_in.name)
 
 		strindex.core.filter(temp_strindex_in.name, temp_strindex_out.name)
 
@@ -269,9 +269,9 @@ def test_merge(kz_pe_strindex_full_dynamic: Strindex):
 	with temp_open() as temp_strindex_in2, temp_open() as temp_strindex_out:
 		kz_pe_strindex_full_dynamic.write(temp_strindex_in2.name)
 
-		res = strindex.core.merge(get_file_path("kz_exe.gz"), temp_strindex_in2.name, temp_strindex_out.name)
+		res = strindex.core.merge(get_file_path("kz_exe.tar.gz"), temp_strindex_in2.name, temp_strindex_out.name)
 
-		assert str(len(Strindex.read(get_file_path("kz_exe.gz")))) in res
+		assert str(len(Strindex.read(get_file_path("kz_exe.tar.gz")))) in res
 
 def test_export_import_csv(kz_pe_strindex_full_dynamic: Strindex):
 	with temp_open() as temp_strindex_in, temp_open() as temp_csv_out, temp_open() as temp_strindex_out:
