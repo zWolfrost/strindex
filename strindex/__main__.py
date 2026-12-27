@@ -29,7 +29,6 @@
 # nuitka-project: --noinclude-dlls=libssl*
 
 # nuitka-project: --nofollow-import-to=lingua
-# nuitka-project: --nofollow-import-to=language_tool_python
 
 import sys
 

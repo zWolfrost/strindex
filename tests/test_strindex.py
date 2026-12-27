@@ -113,7 +113,7 @@ def test_test_data():
 	# FILES NEEDED FOR TESTING (in ./tests/data/ folder):
 
 	for filepath, file_hash in (
-		("strindex_example.txt", "bd2e3a2a"), # from this repo
+		("strindex_example.txt", "b0127a79"), # from this repo
 		("locres_strindex.txt",  "791dc7ab"), # from this repo
 		("kz_exe.gz",            "b7230123"), # from this repo
 		("Katana ZERO.exe",      "b40bda78"), # from Katana ZERO
@@ -133,7 +133,7 @@ def test_strindex_settings_rw(strindex_example: Strindex):
 	for i in reversed(range(len(strindex_example))):
 		del strindex_example[i]
 
-	assert get_strindex_hash(strindex_example) == "9ed0abc3"
+	assert get_strindex_hash(strindex_example) == "8c023319"
 
 def test_create_force(kz_pe_strindex_force_fixed: Strindex):
 	assert get_strindex_hash(kz_pe_strindex_force_fixed) == "02a48611"
@@ -273,13 +273,11 @@ def test_merge(kz_pe_strindex_full_dynamic: Strindex):
 
 		assert str(len(Strindex.read(get_file_path("kz_exe.gz")))) in res
 
-def test_spellcheck():
-	with temp_open() as temp_strindex_in, temp_open() as temp_strindex_out:
-		kz_exe_gz = Strindex.read(get_file_path("kz_exe.gz"))
-		for i in reversed((*range(0, 120), *range(140, len(kz_exe_gz)))): # noqa: PIE808
-			del kz_exe_gz[i]
-		kz_exe_gz.write(temp_strindex_in.name)
+def test_export_import_csv(kz_pe_strindex_full_dynamic: Strindex):
+	with temp_open() as temp_strindex_in, temp_open() as temp_csv_out, temp_open() as temp_strindex_out:
+		kz_pe_strindex_full_dynamic.write(temp_strindex_in.name)
 
-		strindex.core.spellcheck(temp_strindex_in.name, temp_strindex_out.name)
+		strindex.core.export_csv(temp_strindex_in.name, temp_csv_out.name)
+		strindex.core.merge_csv(temp_strindex_in.name, temp_csv_out.name, temp_strindex_out.name)
 
-		assert get_file_hash(temp_strindex_out.name) == "7fc987d2"
+		assert get_strindex_hash(kz_pe_strindex_full_dynamic) == get_file_hash(temp_strindex_out.name)

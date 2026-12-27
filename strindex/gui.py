@@ -94,14 +94,14 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 
 		return line_select, browse_button
 
-	def create_file_selection(self, line_text: str, button_text: str = "Browse files"):
+	def create_file_selection(self, line_text: str, button_text: str = "Browse files..."):
 		return self.create_selection(
 			line_text,
 			button_text,
 			lambda: self.browse_files("Select File", "All Files (*)")
 		)
 
-	def create_strindex_selection(self, line_text: str, button_text: str = "Browse strindex"):
+	def create_strindex_selection(self, line_text: str, button_text: str = "Browse strindex..."):
 		return self.create_selection(
 			line_text,
 			button_text,
@@ -345,11 +345,9 @@ class MainStrindexGUI(BaseStrindexGUI):
 			(InferGUI, strindex.core.infer),
 			(FilterGUI, strindex.core.filter),
 			(DiffGUI, strindex.core.diff),
-			(MergeGUI, strindex.core.merge)
+			(MergeGUI, strindex.core.merge),
+			(CSVGUI, strindex.core.export_csv),
 		]
-
-		if "__compiled__" not in globals():
-			gui_action_map.append((SpellcheckGUI, strindex.core.spellcheck))
 
 		for gui_class, function in gui_action_map:
 			self.tab_widget.setTabToolTip(
@@ -616,18 +614,36 @@ class MergeGUI(BaseStrindexGUI):
 		self.create_grid_layout(2).setColumnStretch(0, 1)
 
 
-class SpellcheckGUI(BaseStrindexGUI):
+class CSVGUI(BaseStrindexGUI):
 	def setup(self):
-		self.create_strindex_selection(line_text="*Select a strindex to spellcheck")
+		self.create_strindex_selection(line_text="*Select a strindex file to export to CSV")
 
 		self.create_action_button(
-			text="Spellcheck strindex",
-			progress_text="Spellchecking... %p%",
-			callback=lambda strdex: strindex.core.spellcheck(strdex, None)
+			text="Export to CSV",
+			progress_text="Exporting... %p%",
+			callback=lambda strdex, _: strindex.core.export_csv(strdex, None)
+		)
+		self.create_padding(1)
+
+		self.create_selection(
+			line_text="*Select a CSV file to merge from",
+			button_text="Browse CSVs...",
+			browse_callback=lambda: self.browse_files("Select CSV", "CSV Files (*.csv)")
+		)
+
+		self.create_action_button(
+			text="Merge CSV",
+			progress_text="Merging... %p%",
+			callback=lambda strdex, csv: strindex.core.merge_csv(strdex, csv, None)
 		)
 		self.create_padding(1)
 
 		self.create_grid_layout(2).setColumnStretch(0, 1)
+
+	def update_action_button(self):
+		enabled = [Path(file_select.text()).is_file() for file_select in self._required]
+		self._actions[0].setEnabled(enabled[0])
+		self._actions[1].setEnabled(all(enabled))
 
 
 class LogsGUI(BaseStrindexGUI):

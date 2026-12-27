@@ -121,7 +121,7 @@ def update(
 	binary_filepath = Path(binary_filepath)
 	strindex_filepath = Path(strindex_filepath)
 	output_strindex_filepath = (
-		append_to_stem(strindex_filepath, "_updated")
+		append_to_stem(strindex_filepath, "_updated").with_suffix(".txt")
 		if output_strindex_filepath is None
 		else Path(output_strindex_filepath)
 	)
@@ -262,7 +262,7 @@ def filter( # noqa: A001
 
 	strindex_filepath = Path(strindex_filepath)
 	output_strindex_filepath = (
-		append_to_stem(strindex_filepath, "_filtered")
+		append_to_stem(strindex_filepath, "_filtered").with_suffix(".txt")
 		if output_strindex_filepath is None
 		else Path(output_strindex_filepath)
 	)
@@ -328,7 +328,7 @@ def diff(
 	strindex_1_filepath = Path(strindex_1_filepath)
 	strindex_2_filepath = Path(strindex_2_filepath)
 	output_strindex_filepath = (
-		append_to_stem(strindex_1_filepath, "_diff")
+		append_to_stem(strindex_1_filepath, "_diff").with_suffix(".txt")
 		if output_strindex_filepath is None
 		else Path(output_strindex_filepath)
 	)
@@ -362,7 +362,7 @@ def merge(
 	strindex_1_filepath = Path(strindex_1_filepath)
 	strindex_2_filepath = Path(strindex_2_filepath)
 	output_strindex_filepath = (
-		append_to_stem(strindex_2_filepath, "_merged")
+		append_to_stem(strindex_2_filepath, "_merged").with_suffix(".txt")
 		if output_strindex_filepath is None
 		else Path(output_strindex_filepath)
 	)
@@ -372,57 +372,72 @@ def merge(
 
 	strindex_merged = strindex_2 | strindex_1
 
-	merged_entries = sum(1 for i in range(len(strindex_2)) if strindex_2.strings[i] != strindex_merged.strings[i])
+	changed_entries = sum(1 for i in range(len(strindex_2)) if strindex_2.strings[i] != strindex_merged.strings[i])
 
 	strindex_merged.write(output_strindex_filepath)
 
 	return Print.success(
-		f"Created merged strindex file with {merged_entries} entries merged out of {len(strindex_1)} at\n"
+		f"Created merged strindex file with {changed_entries} changed entries out of {len(strindex_1)} at\n"
 		f"{output_strindex_filepath}"
 	)
 
 
-def spellcheck(
+def export_csv(
 	strindex_filepath: str | Path,
+	output_csv_filepath: str | Path | None
+) -> str:
+	"""
+	Export a strindex to a CSV file.
+	This is a lossy operation, and the CSV file can only be merged
+	back into its original strindex by using the "Merge CSV" function.
+	"""
+
+	strindex_filepath = Path(strindex_filepath)
+	output_csv_filepath = (
+		append_to_stem(strindex_filepath, "_exported").with_suffix(".csv")
+		if output_csv_filepath is None
+		else Path(output_csv_filepath)
+	)
+
+	strindex = Strindex.read(strindex_filepath)
+
+	strindex.export_csv(output_csv_filepath)
+
+	return Print.success(f"Created CSV file with {len(strindex)} entries at\n{output_csv_filepath}")
+
+
+def merge_csv(
+	strindex_filepath: str | Path,
+	csv_filepath: str | Path,
 	output_strindex_filepath: str | Path | None
 ) -> str:
 	"""
-	Spellcheck a strindex, and write the results to a file.
-	The target language can be specified in the strindex settings.
+	Merge a CSV file created with the export_csv function
+	into its original strindex file.
 	"""
+
 	strindex_filepath = Path(strindex_filepath)
+	csv_filepath = Path(csv_filepath)
 	output_strindex_filepath = (
-		append_to_stem(strindex_filepath, "_spellcheck")
+		append_to_stem(strindex_filepath, "_merged").with_suffix(".txt")
 		if output_strindex_filepath is None
 		else Path(output_strindex_filepath)
 	)
 
-	try:
-		from language_tool_python import LanguageTool
-	except ImportError:
-		raise ImportError(
-			'Please install the "language-tool-python" package (pip install language-tool-python) to use this feature.'
-		) from None
-
 	strindex = Strindex.read(strindex_filepath)
 
-	if not strindex.settings.target_language:
-		raise ValueError(
-			'Please specify the target language to spellcheck in the strindex file header ("target_language").'
-		)
+	original_strings = strindex.strings.copy()
 
-	lang = LanguageTool(strindex.settings.target_language)
-	Print.debug("Created language tool.")
+	strindex.merge_csv(csv_filepath)
 
-	Progress.init_global_instance(len(strindex), 1)
+	changed_entries = sum(1 for i in range(len(original_strings)) if original_strings[i] != strindex.strings[i])
 
-	with output_strindex_filepath.open("w", encoding="utf-8", newline="\n") as f:
-		for string in strindex.strings:
-			Progress.global_instance()
-			string_clean = strindex.settings.clean_string(string)
-			f.writelines("\n".join(str(error).split("\n")[-3:]) + "\n" for error in lang.check(string_clean))
+	strindex.write(output_strindex_filepath)
 
-	return Print.success(f"Created spellcheck file at\n{output_strindex_filepath}")
+	return Print.success(
+		f"Created strindex file with {changed_entries} entries changed out of {len(original_strings)}"
+		f" at\n{output_strindex_filepath}"
+	)
 
 
 def gui():
@@ -450,7 +465,7 @@ def help_whitelist() -> str:
 
 
 def get_parser() -> argparse.ArgumentParser:
-	ACTIONS = (create, patch, unpatch, update, infer, filter, diff, merge, spellcheck, gui)
+	ACTIONS = (create, patch, unpatch, update, infer, filter, diff, merge, export_csv, merge_csv, gui)
 
 	parser = argparse.ArgumentParser(
 		prog="strindex",
@@ -542,9 +557,6 @@ def main(sysargs: list[str] | None = None) -> str | None:
 			if not file.is_file():
 				raise FileNotFoundError(f"File '{file}' is not a file or does not exist.")
 
-		if "__compiled__" in globals() and args.action == "spellcheck":
-			raise ImportError("Spellchecking is not supported in compiled builds.")
-
 		def require_files_num(n: int):
 			if len(args.files) != n:
 				raise ValueError(f'Expected {n} file(s) for "{args.action}" action, got {len(args.files)}.')
@@ -593,9 +605,12 @@ def main(sysargs: list[str] | None = None) -> str | None:
 			case "merge":
 				require_files_num(2)
 				message = merge(*args.files, args.output)
-			case "spellcheck":
+			case "export_csv":
 				require_files_num(1)
-				message = spellcheck(*args.files, args.output)
+				message = export_csv(*args.files, args.output)
+			case "merge_csv":
+				require_files_num(2)
+				message = merge_csv(*args.files, args.output)
 			case "gui":
 				require_files_num(0)
 				message = gui()

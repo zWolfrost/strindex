@@ -24,8 +24,7 @@ dependencies = [
 
 [project.optional-dependencies]
 lang = [
-    "lingua-language-detector==2.*",
-    "language-tool-python==3.*"
+    "lingua-language-detector==2.*"
 ]
 gui = [
     "pyside6==6.*"

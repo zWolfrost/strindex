@@ -9,8 +9,6 @@ It's useful to change the text of a binary file without having to recompile it; 
 
 A string can be referenced not only by its pointer / offset, but also by the original string itself to ensure compatibility with different versions of the same program.
 
-It features various built-in features to help with translation, such as spellchecking & filtering strings by length and character set.
-
 ## Supported filetypes
 *Support for more filetypes is possible, but not planned*
 
