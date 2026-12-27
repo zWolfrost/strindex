@@ -285,6 +285,6 @@ def test_export_import_csv(kz_pe_strindex_full_dynamic: Strindex):
 def test_gui():
 	strindex_gui = strindex.gui.MainStrindexGUI()
 
-	strindex.gui.QTimer.singleShot(100, lambda: strindex_gui.app.quit())
+	strindex.gui.QTimer.singleShot(100, strindex_gui.app.quit)
 
 	assert strindex_gui.app.exec() == 0
