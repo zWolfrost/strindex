@@ -281,3 +281,10 @@ def test_export_import_csv(kz_pe_strindex_full_dynamic: Strindex):
 		strindex.core.merge_csv(temp_strindex_in.name, temp_csv_out.name, temp_strindex_out.name)
 
 		assert get_strindex_hash(kz_pe_strindex_full_dynamic) == get_file_hash(temp_strindex_out.name)
+
+def test_gui():
+	strindex_gui = strindex.gui.MainStrindexGUI()
+
+	strindex.gui.QTimer.singleShot(100, lambda: strindex_gui.app.quit())
+
+	assert strindex_gui.app.exec() == 0
