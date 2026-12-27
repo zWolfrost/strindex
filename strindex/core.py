@@ -243,6 +243,8 @@ def infer(
 			infer_output += "No suitable suffixes found.\n"
 
 		infer_output += f"\n[NARROWEST RANGE]\n{min(STRINDEX_FIXED_POINTERS):08x}:{max(STRINDEX_FIXED_POINTERS):08x}"
+	else:
+		infer_output += "No fixed pointers found in the strindex file."
 
 	Progress.global_instance()
 
