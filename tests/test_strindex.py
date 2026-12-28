@@ -89,12 +89,12 @@ def kz_pe_strindex_part_dynamic(kz_pe_strindex_part_fixed: Strindex) -> Strindex
 	return convert_strindex_to_dynamic(kz_pe_strindex_part_fixed)
 
 @fixture
-def ut_iff_strindex_part_fixed() -> Strindex:
+def kz_iff_strindex_part_fixed() -> Strindex:
 	return get_strindex("data.win", StrindexSettings(
 		_minimal=True,
 		min_length=3,
-		prefix_bytes=["d000"],
-		ranges=["00c96ce0:00c98410"]
+		prefix_bytes=["01"],
+		ranges=["0104cd6c:010521e8"]
 	))
 
 @fixture
@@ -116,10 +116,10 @@ def test_test_data():
 		("strindex_example.txt", "b0127a79"), # from this repo
 		("locres_strindex.txt",  "791dc7ab"), # from this repo
 		("kz_exe.tar.gz",        "ef517fdd"), # from this repo
-		("Katana ZERO.exe",      "b40bda78"), # from Katana ZERO
-		("rtu_v2_NFB.exe",       "25f09c38"), # from Radio the Universe Demo
-		("data.win",             "d3d27c56"), # from Undertale
-		("Game.locres",          "e4175036"), # from MOLE
+		("Katana ZERO.exe",      "b40bda78"), # from this repo
+		("kz_datawin.tar.gz",    "45657a59"), # from this repo
+		("data.win",             "eaa00f5c"), # from this repo
+		("Game.locres",          "e4175036"), # from this repo
 	):
 		assert get_file_hash(get_file_path(filepath)) == file_hash
 
@@ -147,8 +147,8 @@ def test_create_pe(
 	assert get_strindex_hash(kz_pe_strindex_full_dynamic) == "73a5b40d"
 	assert get_strindex_hash(kz_pe_strindex_part_fixed) == "dd301364"
 
-def test_create_iff(ut_iff_strindex_part_fixed: Strindex):
-	assert get_strindex_hash(ut_iff_strindex_part_fixed) == "72f1fd5c"
+def test_create_iff(kz_iff_strindex_part_fixed: Strindex):
+	assert get_strindex_hash(kz_iff_strindex_part_fixed) == "28d4ce93"
 
 def test_create_locres(mole_locres_strindex_full_fixed: Strindex):
 	assert get_strindex_hash(mole_locres_strindex_full_fixed) == "d5462d92"
@@ -166,22 +166,16 @@ def test_patch_pe(kz_pe_strindex_full_fixed: Strindex, kz_pe_strindex_part_fixed
 		strindex.core.patch(get_file_path("Katana ZERO.exe"), temp_strindex.name, temp_file.name)
 		assert get_file_hash(temp_file.name) == "cb29b02d"
 
-def test_patch_pe_external():
-	with temp_open() as temp_strindex, temp_open() as temp_file_in, temp_open() as temp_file_out:
-		rtu_exe = FileBuffer.read(get_file_path("rtu_v2_NFB.exe"))
-
-		FileBuffer(rtu_exe[0x02990bf8:0x0b8fa176]).write(temp_file_in.name)
-		FileBuffer(b"@f 0223c388\n<< " + temp_file_in.name.encode()).write(temp_strindex.name)
-
-		strindex.core.patch(get_file_path("rtu_v2_NFB.exe"), temp_strindex.name, temp_file_out.name)
-
-		assert get_file_hash(temp_file_out.name) == "1cab35d4"
-
-def test_patch_iff(ut_iff_strindex_part_fixed: Strindex):
+def test_patch_iff(kz_iff_strindex_part_fixed: Strindex):
 	with temp_open() as temp_strindex, temp_open() as temp_file:
-		ut_iff_strindex_part_fixed.write(temp_strindex.name)
+		kz_iff_strindex_part_fixed.write(temp_strindex.name)
 		strindex.core.patch(get_file_path("data.win"), temp_strindex.name, temp_file.name)
-		assert get_file_hash(temp_file.name) == "1f3a3685"
+		assert get_file_hash(temp_file.name) == "ac1cfb4b"
+
+def test_patch_iff_external():
+	with temp_open() as temp_file:
+		strindex.core.patch(get_file_path("data.win"), get_file_path("kz_datawin.tar.gz"), temp_file.name)
+		assert get_file_hash(temp_file.name) == "1dd69a1c"
 
 def test_patch_locres(mole_locres_strindex_full_fixed: Strindex, mole_locres_strindex_full_dynamic: Strindex):
 	with temp_open() as temp_strindex, temp_open() as temp_file:

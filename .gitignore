@@ -163,9 +163,4 @@ cython_debug/
 .vscode/
 
 tests/data/data.win
-tests/data/Game.locres
 tests/data/Katana ZERO.exe
-tests/data/rtu_v2_NFB.exe
-
-*.AppImage
-*.exe
