@@ -19,10 +19,12 @@ jobs:
           python-version: "3.14"
 
       - name: Install
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev,gui]"
 
       - name: Lint
         run: ruff check
 
       - name: Test
-        run: pytest -k "not test_gui"
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: pytest

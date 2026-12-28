@@ -1,3 +1,4 @@
+import os
 import signal
 import sys
 import typing
@@ -284,12 +285,10 @@ class MainStrindexGUI(BaseStrindexGUI):
 	def __init__(self):
 		signal.signal(signal.SIGINT, signal.SIG_DFL)
 
-		args = list(sys.argv)
-
 		if sys.platform == "linux":
-			args += ["-platform", "xcb;wayland"]
+			os.environ.setdefault("QT_QPA_PLATFORM", "xcb;wayland")
 
-		self.app = QtWidgets.QApplication(args)
+		self.app = QtWidgets.QApplication(sys.argv)
 
 		self.app.setApplicationName("Strindex")
 		self.app.setApplicationVersion(strindex.__version__)
