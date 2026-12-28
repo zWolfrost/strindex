@@ -3,6 +3,7 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -34,7 +35,17 @@ jobs:
       - name: Build
         run: python -m nuitka --assume-yes-for-downloads strindex
 
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: strindex-${{ runner.os }}
+          path: |
+            **/strindex-v*-win.exe
+            **/strindex-v*-linux.AppImage
+          if-no-files-found: error
+
       - name: Upload to release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: |
