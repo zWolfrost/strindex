@@ -29,6 +29,6 @@ jobs:
         run: ruff check
 
       - name: Test
-        run: pytest -k "strindex or locres or filter or gui"
+        run: pytest
         env:
           QT_QPA_PLATFORM: offscreen
