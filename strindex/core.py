@@ -437,7 +437,7 @@ def merge_csv(
 	strindex.write(output_strindex_filepath)
 
 	return Print.success(
-		f"Created strindex file with {changed_entries} entries changed out of {len(original_strings)}"
+		f"Created merged strindex file with {changed_entries} changed entries out of {len(original_strings)}"
 		f" at\n{output_strindex_filepath}"
 	)
 

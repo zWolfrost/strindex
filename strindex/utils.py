@@ -579,8 +579,7 @@ class Strindex:
 
 		filepath = Path(filepath)
 
-		strindex_csv_ids = []
-		strindex_csv_strings = []
+		self_ids = self.get_identifications()
 
 		with filepath.open("r", encoding="utf-8-sig", newline="") as f:
 			reader = csv.reader(f)
@@ -595,22 +594,16 @@ class Strindex:
 			else:
 				raise ValueError(f"CSV file must contain the following headers: {', '.join(header_ids.keys())}")
 
+			search_index = 0
 			for row in reader:
 				if csv_id := row[header_ids["Identification"]]:
-					strindex_csv_ids.append(csv_id)
-					strindex_csv_strings.append(row[header_ids["Replacement"]])
-
-		self_ids = self.get_identifications()
-
-		search_index = 0
-		for i in range(len(strindex_csv_ids)):
-			try:
-				search_index = self_ids.index(strindex_csv_ids[i], search_index)
-			except ValueError:
-				pass
-			else:
-				self.strings[search_index] = strindex_csv_strings[i]
-				search_index += 1
+					try:
+						search_index = self_ids.index(csv_id, search_index)
+					except ValueError:
+						pass
+					else:
+						self.strings[search_index] = row[header_ids["Replacement"]]
+						search_index += 1
 
 	def fetch_external(self):
 		for ext_path in self.external:
