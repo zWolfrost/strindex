@@ -24,6 +24,9 @@ jobs:
       - name: Lint
         run: ruff check
 
+      - name: Check GUI import
+        run: python -c "import strindex.gui"
+
       - name: Test
         env:
           QT_QPA_PLATFORM: offscreen
