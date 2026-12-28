@@ -273,7 +273,7 @@ def test_merge(kz_pe_strindex_full_dynamic: Strindex):
 
 		assert str(len(Strindex.read(get_file_path("kz_exe.tar.gz")))) in res
 
-def test_export_import_csv(kz_pe_strindex_full_dynamic: Strindex):
+def test_csv_rw(kz_pe_strindex_full_dynamic: Strindex):
 	with temp_open() as temp_strindex_in, temp_open() as temp_csv_out, temp_open() as temp_strindex_out:
 		kz_pe_strindex_full_dynamic.write(temp_strindex_in.name)
 
@@ -285,6 +285,6 @@ def test_export_import_csv(kz_pe_strindex_full_dynamic: Strindex):
 def test_gui():
 	strindex_gui = strindex.gui.MainStrindexGUI()
 
-	strindex.gui.QTimer.singleShot(100, strindex_gui.app.quit)
+	strindex.gui.QTimer.singleShot(200, strindex_gui.app.quit)
 
 	assert strindex_gui.app.exec() == 0
