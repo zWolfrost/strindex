@@ -161,6 +161,3 @@ cython_debug/
 #.idea/
 
 .vscode/
-
-tests/data/data.win
-tests/data/Katana ZERO.exe

@@ -1,0 +1,3 @@
+Some of the test data contained in this folder may consist of game files taken from popular videogames;
+HOWEVER, these files have been throughly tampered with (filled with null bytes), in a way that
+makes it impossible to use them in any other way than for testing the functionality of this program.

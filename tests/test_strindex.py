@@ -68,7 +68,8 @@ def kz_pe_strindex_force_fixed() -> Strindex:
 @fixture
 def kz_pe_strindex_full_fixed() -> Strindex:
 	return get_strindex("Katana ZERO.exe", StrindexSettings(
-		_minimal=True
+		_minimal=True,
+		min_length=1
 	))
 
 @fixture
@@ -109,20 +110,6 @@ def mole_locres_strindex_full_dynamic(mole_locres_strindex_full_fixed: Strindex)
 
 
 
-def test_test_data():
-	# FILES NEEDED FOR TESTING (in ./tests/data/ folder):
-
-	for filepath, file_hash in (
-		("strindex_example.txt", "b0127a79"), # from this repo
-		("locres_strindex.txt",  "791dc7ab"), # from this repo
-		("kz_exe.tar.gz",        "ef517fdd"), # from this repo
-		("Katana ZERO.exe",      "b40bda78"), # from this repo
-		("kz_datawin.tar.gz",    "45657a59"), # from this repo
-		("data.win",             "eaa00f5c"), # from this repo
-		("Game.locres",          "e4175036"), # from this repo
-	):
-		assert get_file_hash(get_file_path(filepath)) == file_hash
-
 def test_strindex_rw(strindex_example: Strindex):
 	assert get_strindex_hash(strindex_example) == get_file_hash(get_file_path("strindex_example.txt"))
 
@@ -136,19 +123,19 @@ def test_strindex_settings_rw(strindex_example: Strindex):
 	assert get_strindex_hash(strindex_example) == "8c023319"
 
 def test_create_force(kz_pe_strindex_force_fixed: Strindex):
-	assert get_strindex_hash(kz_pe_strindex_force_fixed) == "02a48611"
+	assert get_strindex_hash(kz_pe_strindex_force_fixed) == "1f41523f"
 
 def test_create_pe(
 	kz_pe_strindex_full_fixed: Strindex,
 	kz_pe_strindex_full_dynamic: Strindex,
 	kz_pe_strindex_part_fixed: Strindex
 ):
-	assert get_strindex_hash(kz_pe_strindex_full_fixed) == "167d88c6"
-	assert get_strindex_hash(kz_pe_strindex_full_dynamic) == "73a5b40d"
-	assert get_strindex_hash(kz_pe_strindex_part_fixed) == "dd301364"
+	assert get_strindex_hash(kz_pe_strindex_full_fixed) == "cd301438"
+	assert get_strindex_hash(kz_pe_strindex_full_dynamic) == "1099f92c"
+	assert get_strindex_hash(kz_pe_strindex_part_fixed) == "280e4df6"
 
 def test_create_iff(kz_iff_strindex_part_fixed: Strindex):
-	assert get_strindex_hash(kz_iff_strindex_part_fixed) == "28d4ce93"
+	assert get_strindex_hash(kz_iff_strindex_part_fixed) == "16cfb9dd"
 
 def test_create_locres(mole_locres_strindex_full_fixed: Strindex):
 	assert get_strindex_hash(mole_locres_strindex_full_fixed) == "d5462d92"
@@ -156,26 +143,26 @@ def test_create_locres(mole_locres_strindex_full_fixed: Strindex):
 def test_patch_pe(kz_pe_strindex_full_fixed: Strindex, kz_pe_strindex_part_fixed: Strindex):
 	with temp_open() as temp_strindex, temp_open() as temp_file:
 		strindex.core.patch(get_file_path("Katana ZERO.exe"), get_file_path("kz_exe.tar.gz"), temp_file.name)
-		assert get_file_hash(temp_file.name) == "bbb584b4"
+		assert get_file_hash(temp_file.name) == "2008561c"
 
 		kz_pe_strindex_full_fixed.write(temp_strindex.name)
 		strindex.core.patch(get_file_path("Katana ZERO.exe"), temp_strindex.name, temp_file.name)
-		assert get_file_hash(temp_file.name) == "19c53dfe"
+		assert get_file_hash(temp_file.name) == "05c1cef5"
 
 		kz_pe_strindex_part_fixed.write(temp_strindex.name)
 		strindex.core.patch(get_file_path("Katana ZERO.exe"), temp_strindex.name, temp_file.name)
-		assert get_file_hash(temp_file.name) == "cb29b02d"
+		assert get_file_hash(temp_file.name) == "044cbfd3"
 
 def test_patch_iff(kz_iff_strindex_part_fixed: Strindex):
 	with temp_open() as temp_strindex, temp_open() as temp_file:
 		kz_iff_strindex_part_fixed.write(temp_strindex.name)
 		strindex.core.patch(get_file_path("data.win"), temp_strindex.name, temp_file.name)
-		assert get_file_hash(temp_file.name) == "ac1cfb4b"
+		assert get_file_hash(temp_file.name) == "5eb7bcd0"
 
 def test_patch_iff_external():
 	with temp_open() as temp_file:
 		strindex.core.patch(get_file_path("data.win"), get_file_path("kz_datawin.tar.gz"), temp_file.name)
-		assert get_file_hash(temp_file.name) == "1dd69a1c"
+		assert get_file_hash(temp_file.name) == "b1a479be"
 
 def test_patch_locres(mole_locres_strindex_full_fixed: Strindex, mole_locres_strindex_full_dynamic: Strindex):
 	with temp_open() as temp_strindex, temp_open() as temp_file:

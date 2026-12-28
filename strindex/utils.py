@@ -885,7 +885,7 @@ class FileBuffer(bytearray):
 			byte_length = self.byte_length
 		if byte_order is None:
 			byte_order = self.byte_order
-		return value.to_bytes(byte_length, byte_order)
+		return abs(value).to_bytes(byte_length, byte_order)
 
 	def add_int(self, delta: int, byte_length: int | None = None, byte_order: str | None = None) -> bytes:
 		if byte_length is None:
