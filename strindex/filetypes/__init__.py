@@ -37,18 +37,18 @@ class ModuleWrapper:
 		"and attempt to extract & patch strings in this file anyway."
 	)
 
-	DYNAMIC_MODE_WARNING = (
+	NO_DYNAMIC_WARNING = (
 		"This filetype does not support\n"
 		"patching using dynamic pointers.\n"
 		"Please make sure to convert the strindex to fixed pointers.\n"
-		"(using the update action) before patching."
+		"(e.g., by using the update action) before patching."
 	)
 
-	EXTERNAL_PATH_WARNING = (
+	NO_EXTERNAL_WARNING = (
 		"This filetype does not support\n"
-		"patching using external paths.\n"
+		"creating or patching using external paths.\n"
 		"Please remove any instructions that use\n"
-		"external paths from the strindex.\n"
+		"external paths from the strindex."
 	)
 
 	def __init__(self, module: ModuleProtocol | None = None):
@@ -87,6 +87,10 @@ class ModuleWrapper:
 		"""Create a Strindex object from the file data."""
 		empty_strindex = Strindex()
 		empty_strindex.settings = settings
+
+		if settings._external and not self.module.SETTINGS.supports_external:
+			raise NotImplementedError(self.NO_EXTERNAL_WARNING)
+
 		strindex = self.module.create(self.init(data), empty_strindex)
 
 		if self.module.SETTINGS.filter_after_create:
@@ -108,11 +112,11 @@ class ModuleWrapper:
 
 			Print.debug(f"Filtered down to {len(strindex)} strings out of {initial_count}.")
 
-		if settings._dynamic:
+		if settings._dynamic and not settings._external:
 			if not self.module.SETTINGS.supports_dynamic:
-				Print.warning(self.DYNAMIC_MODE_WARNING)
-			strindex.types = [Strindex.Type.DYNAMIC] * len(strindex)
+				Print.warning(self.NO_DYNAMIC_WARNING)
 			for i in range(len(strindex)):
+				strindex.types[i] = Strindex.Type.DYNAMIC
 				strindex.pointers[i].insert(0, strindex.strings[i])
 		else:
 			strindex.types = [Strindex.Type.FIXED] * len(strindex)
@@ -131,8 +135,8 @@ class ModuleWrapper:
 			Print.warning("CRC32 hash does not match the one the strindex was created for.\nYou may encounter issues.")
 
 		if not self.module.SETTINGS.supports_dynamic and any(t == Strindex.Type.DYNAMIC for t in strindex.types):
-			raise NotImplementedError(self.DYNAMIC_MODE_WARNING)
+			raise NotImplementedError(self.NO_DYNAMIC_WARNING)
 		if not self.module.SETTINGS.supports_external and any(s in strindex.external for s in strindex.strings):
-			raise NotImplementedError(self.EXTERNAL_PATH_WARNING)
+			raise NotImplementedError(self.NO_EXTERNAL_WARNING)
 
 		return self.module.patch(self.init(data), strindex)

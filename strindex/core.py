@@ -502,6 +502,8 @@ def get_parser() -> argparse.ArgumentParser:
 	write_parser = parser.add_argument_group("[create] exclusive writing options")
 	write_parser.add_argument("-D", "--dynamic", action="store_true",
 		help=StrindexSettings.get_doc("_dynamic"))
+	write_parser.add_argument("-E", "--external", action="store_true",
+		help=StrindexSettings.get_doc("_external"))
 	write_parser.add_argument("-R", "--references", action="store_true",
 		help=StrindexSettings.get_doc("_references"))
 	write_parser.add_argument("-M", "--minimal", action="store_true",
@@ -569,6 +571,7 @@ def main(sysargs: list[str] | None = None) -> str | None:
 				message = create(*args.files, args.output,
 					StrindexSettings(
 						_dynamic = args.dynamic,
+						_external = args.external,
 						_references = args.references,
 						_minimal = args.minimal,
 						_comment = args.comment,

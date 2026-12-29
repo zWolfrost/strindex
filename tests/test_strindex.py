@@ -35,9 +35,9 @@ def get_file_path(filename: str) -> str:
 def get_file_hash(file: str) -> str:
 	return FileBuffer.read(file).hash
 
-def get_strindex_hash(strindex: Strindex) -> str:
+def get_strindex_hash(strindex_obj: Strindex) -> str:
 	with temp_open() as temp_strindex:
-		strindex.write(temp_strindex.name)
+		strindex_obj.write(temp_strindex.name)
 		return get_file_hash(temp_strindex.name)
 
 def get_strindex(filename: str, settings: StrindexSettings) -> Strindex:
@@ -45,11 +45,11 @@ def get_strindex(filename: str, settings: StrindexSettings) -> Strindex:
 		strindex.core.create(get_file_path(filename), temp_strindex.name, settings)
 		return Strindex.read(temp_strindex.name)
 
-def convert_strindex_to_dynamic(strindex: Strindex) -> Strindex:
-	strindex = deepcopy(strindex)
-	strindex.types = [Strindex.Type.DYNAMIC] * len(strindex)
-	strindex.pointers = [[s, *p] for p, s in zip(strindex.pointers, strindex.strings, strict=True)]
-	return strindex
+def convert_strindex_to_dynamic(strindex_obj: Strindex) -> Strindex:
+	strindex_obj = deepcopy(strindex_obj)
+	strindex_obj.types = [Strindex.Type.DYNAMIC] * len(strindex_obj)
+	strindex_obj.pointers = [[s, *p] for p, s in zip(strindex_obj.pointers, strindex_obj.strings, strict=True)]
+	return strindex_obj
 
 
 
@@ -99,6 +99,13 @@ def kz_iff_strindex_part_fixed() -> Strindex:
 	))
 
 @fixture
+def kz_iff_strindex_external() -> Strindex:
+	return get_strindex("data.win", StrindexSettings(
+		_minimal=True,
+		_external=True,
+	))
+
+@fixture
 def mole_locres_strindex_full_fixed() -> Strindex:
 	return get_strindex("Game.locres", StrindexSettings(
 		_minimal=True
@@ -135,7 +142,10 @@ def test_create_pe(
 	assert get_strindex_hash(kz_pe_strindex_part_fixed) == "280e4df6"
 
 def test_create_iff(kz_iff_strindex_part_fixed: Strindex):
-	assert get_strindex_hash(kz_iff_strindex_part_fixed) == "16cfb9dd"
+	assert get_strindex_hash(kz_iff_strindex_part_fixed) == "e9defe3d"
+
+def test_create_iff_external(kz_iff_strindex_external: Strindex):
+	assert get_strindex_hash(kz_iff_strindex_external) == "0c691aee"
 
 def test_create_locres(mole_locres_strindex_full_fixed: Strindex):
 	assert get_strindex_hash(mole_locres_strindex_full_fixed) == "d5462d92"
@@ -157,12 +167,12 @@ def test_patch_iff(kz_iff_strindex_part_fixed: Strindex):
 	with temp_open() as temp_strindex, temp_open() as temp_file:
 		kz_iff_strindex_part_fixed.write(temp_strindex.name)
 		strindex.core.patch(get_file_path("data.win"), temp_strindex.name, temp_file.name)
-		assert get_file_hash(temp_file.name) == "5eb7bcd0"
+		assert get_file_hash(temp_file.name) == "c6f81fa5"
 
 def test_patch_iff_external():
 	with temp_open() as temp_file:
 		strindex.core.patch(get_file_path("data.win"), get_file_path("kz_datawin.tar.gz"), temp_file.name)
-		assert get_file_hash(temp_file.name) == "b1a479be"
+		assert get_file_hash(temp_file.name) == "9b1c139a"
 
 def test_patch_locres(mole_locres_strindex_full_fixed: Strindex, mole_locres_strindex_full_dynamic: Strindex):
 	with temp_open() as temp_strindex, temp_open() as temp_file:

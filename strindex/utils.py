@@ -4,6 +4,7 @@ import functools
 import gzip
 import io
 import re
+import struct
 import tarfile
 import tomllib
 import zlib
@@ -158,6 +159,8 @@ class StrindexSettings:
 	_dynamic: bool = dataclasses.field(default=False, metadata={"help":
 		"Whether to create a strindex file with\ndynamic pointers instead of fixed pointers.\n"
 		"Dynamic pointers use the original strings\nas references, instead of offsets."})
+	_external: bool = dataclasses.field(default=False, metadata={"help":
+		"Whether to write external files to the strindex file's directory\nwhen writing a strindex file."})
 	_references: bool = dataclasses.field(default=False, metadata={"help":
 		"Whether to add reference comments\nof the original strings to fixed pointers."})
 	_minimal: bool = dataclasses.field(default=False, metadata={"help":
@@ -222,10 +225,11 @@ class StrindexSettings:
 
 		dumps = ""
 		for key, value in self.get_changed().items():
-			dumps += f"{key} = {formatter(value)}\n"
+			if not key.startswith("_"):
+				dumps += f"{key} = {formatter(value)}\n"
 		return dumps
 
-	def get_changed(self) -> dict:
+	def get_changed(self) -> dict[str, object]:
 		"""Return a dictionary with the settings that are different from the default settings."""
 		CURRENT_SETTINGS = self.get_dict()
 		DEFAULT_SETTINGS = StrindexSettings().get_dict()
@@ -295,7 +299,7 @@ class StrindexSettings:
 		return all(char in self._whitelist_set for char in string) if self._whitelist_set else True
 
 	def get_dict(self) -> dict:
-		return {k: v for k, v in vars(self).items() if not k.startswith("_")}
+		return dict(vars(self).items())
 
 	@staticmethod
 	def get_doc(var: str) -> str | None:
@@ -555,6 +559,16 @@ class Strindex:
 			f.seek(max(f.tell() - 1, 0))
 			f.truncate()
 
+		if self.settings._external:
+			strings_set = set(self.strings)
+
+			for ext_path, ext_data in self.external.items():
+				if ext_path not in strings_set or ext_data is None:
+					continue
+				full_ext_path = filepath.parent / ext_path
+				full_ext_path.parent.mkdir(parents=True, exist_ok=True)
+				full_ext_path.write_bytes(ext_data)
+
 	def export_csv(self, filepath: str | Path) -> None:
 		"""Write the strindex data to a CSV file."""
 
@@ -610,7 +624,7 @@ class Strindex:
 			if self.external[ext_path] is not None:
 				continue
 
-			for ext_root in (Path.cwd(),):
+			for ext_root in (Path.cwd(), Path.cwd() / "external"):
 				full_ext_path = ext_root / Path(ext_path)
 				if full_ext_path.is_file():
 					self.external[ext_path] = full_ext_path.read_bytes()
@@ -728,8 +742,8 @@ class Strindex:
 		def dump_body_range(indexes: range) -> str:
 			return "\n".join(self.dump_body_entry(i).replace("\n", "\t") for i in indexes)
 
-		return str(self.settings) + ((
-			"\n" + dump_body_range(range(3)) +
+		return str(self.settings) + "\n" + ((
+			dump_body_range(range(3)) +
 			(f"\n...{len(self) - 6} more...\n" if len(self) > MAX_ENTRIES else "") +
 			dump_body_range(range(len(self) - 3, len(self)))
 		) if len(self) > MAX_ENTRIES else dump_body_range(range(len(self))))
@@ -852,6 +866,76 @@ class FileBuffer(bytearray):
 
 		return search_lst_indices[::combination_count]
 
+	def binary_search(self) -> dict[str, list[tuple[int, int]]]:
+		"""
+		Return a list of tuples containing the start and end indexes
+		of each binary file in the bytearray.
+		"""
+
+		def u(fmt: str, pos: int):
+			return struct.unpack_from(fmt, self, pos)[0]
+
+		def png(o: int):
+			return self.find(b"IEND\xAE\x42\x60\x82", o + 8)
+
+		def riff(form: bytes):
+			def find_end(o: int):
+				if self[o+8 : o+12] != form:
+					return -1
+				return o + 8 + u("<I", o + 4)
+			return find_end
+
+		def ogg(o: int):
+			p, streams = o, set()
+			while self[p:p + 4] == b"OggS":
+				kind, serial, n = self[p + 5], u("<I", p + 14), self[p + 26]
+				if kind & 2:
+					streams.add(serial)
+				p += 27 + n + sum(self[p + 27:p + 27 + n])
+				if kind & 4:
+					streams.discard(serial)
+					if not streams:
+						return p
+			return -1
+
+		def sfnt(o: int):
+			count = u(">H", o + 4)
+			if not 4 <= count <= 64:
+				return -1
+			end = 12 + count * 16
+			for i in range(count):
+				r = o + 12 + i * 16
+				if not all(32 <= c < 127 for c in self[r:r + 4]):
+					return -1
+				end = max(end, u(">I", r + 8) + u(">I", r + 12))
+			return o + min((end + 3) & ~3, len(self) - o)
+
+		BINARY_SD = {
+			"png": (b"\x89PNG\r\n\x1a\n", png),
+			"webp": (b"RIFF", riff(b"WEBP")),
+			"wav": (b"RIFF", riff(b"WAVE")),
+			"ogg": (b"OggS", ogg),
+			"avi": (b"RIFF", riff(b"AVI ")),
+			"ttf": (b"\x00\x01\x00\x00", sfnt),
+			"otf": (b"OTTO", sfnt),
+		}
+
+		binaries_found: dict[str, list[tuple[int, int]]] = {}
+
+		for fmt, start_offset_lst, end_offset_func in zip(
+			BINARY_SD.keys(),
+			self.strings_search([BINARY_SD[fmt][0] for fmt in BINARY_SD]),
+			[BINARY_SD[fmt][1] for fmt in BINARY_SD],
+			strict=True
+		):
+			binaries_found[fmt] = []
+			for start_offset in start_offset_lst:
+				end_offset = end_offset_func(start_offset)
+				if end_offset and start_offset < end_offset < len(self):
+					binaries_found[fmt].append((start_offset, end_offset))
+
+		return binaries_found
+
 	# Shorthands
 	def get(self, byte_length: int | None = None) -> bytes:
 		if byte_length is None:
@@ -919,34 +1003,38 @@ class FileBuffer(bytearray):
 		strindex: Strindex,
 		original_bytes_from_offset: Callable[[int], bytes]
 	) -> Strindex:
-		temp_strindex = {
-			"original_bytes": [],
-			"pointers": [],
-			"strings": []
-		}
+		original_bytes_lst: list[bytes] = []
 
-		for string, start_offset, _ in self.strings_find(min_length=strindex.settings.min_length):
-			if (
-				(original_bytes := original_bytes_from_offset(start_offset))
-				and strindex.settings.is_in_whitelist(string)
-			):
-				temp_strindex["original_bytes"].append(original_bytes)
-				temp_strindex["strings"].append(string)
+		if strindex.settings._external:
+			for binary_format, pointers in self.binary_search().items():
+				for (start_offset, end_offset) in pointers:
+					if original_bytes := original_bytes_from_offset(start_offset):
+						filepath = f"./external/{start_offset:08x}.{binary_format}"
+						original_bytes_lst.append(original_bytes)
+						strindex.strings.append(filepath)
+						strindex.external[filepath] = self[start_offset:end_offset]
+		else:
+			for string, start_offset, _ in self.strings_find(min_length=strindex.settings.min_length):
+				if (
+					(original_bytes := original_bytes_from_offset(start_offset))
+					and strindex.settings.is_in_whitelist(string)
+				):
+					original_bytes_lst.append(original_bytes)
+					strindex.strings.append(string)
 
-		if not temp_strindex["strings"]:
-			raise ValueError("No strings found in the file.")
+		if not strindex.strings:
+			raise ValueError("No strings/binaries found in the file.")
 
-		temp_strindex["pointers"] = self.strings_search(
-			temp_strindex["original_bytes"], strindex.settings.prefix_bytes, strindex.settings.suffix_bytes
+		strindex.pointers = self.strings_search(
+			original_bytes_lst, strindex.settings.prefix_bytes, strindex.settings.suffix_bytes
 		)
 
-		for string, pointers in zip(temp_strindex["strings"], temp_strindex["pointers"], strict=True):
-			valid_pointers = [p for p in pointers if strindex.settings.is_in_any_range(p)]
-			if valid_pointers:
-				strindex.pointers.append(valid_pointers)
-				strindex.strings.append(string)
+		for i in reversed(range(len(strindex))):
+			strindex.pointers[i] = [p for p in strindex.pointers[i] if strindex.settings.is_in_any_range(p)]
+			if not strindex.pointers[i]:
+				del strindex[i]
 
-		Print.debug(f"Found pointers for {len(strindex)} strings out of {len(temp_strindex['strings'])}.")
+		Print.debug(f"Found pointers for {len(strindex)} strings/binaries out of {len(original_bytes_lst)}.")
 
 		return strindex
 

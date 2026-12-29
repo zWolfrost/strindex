@@ -25,8 +25,10 @@ def get_last_chunk_pointer(data: FileBuffer) -> int:
 
 def create(data: FileBuffer, strindex: Strindex) -> Strindex:
 	return data.create_pointers_macro(
-		strindex,
-		lambda offset: data.from_int(offset - data.byte_length)
+		strindex, (
+			data.from_int if strindex.settings._external
+			else (lambda offset: data.from_int(offset - data.byte_length))
+		)
 	)
 
 
