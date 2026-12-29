@@ -1,4 +1,6 @@
-from strindex.utils import FileBuffer, ModuleSettings, Print, Strindex
+from strindex.file import FileBuffer
+from strindex.strindex import Strindex
+from strindex.utils import ModuleSettings, Print
 
 SETTINGS = ModuleSettings(
 	supports_dynamic=True,

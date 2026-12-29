@@ -10,7 +10,8 @@ from PySide6.QtCore import QTimer
 
 import strindex
 import strindex.core
-from strindex.utils import Print, Progress, Strindex, StrindexSettings
+from strindex.strindex import Strindex, StrindexSettings
+from strindex.utils import Print, Progress
 
 
 class CallbackWorker(QtCore.QThread):

@@ -4,8 +4,10 @@ from collections.abc import Callable
 from pathlib import Path
 
 import strindex
-from strindex.filetypes import ModuleWrapper
-from strindex.utils import FileBuffer, Print, Progress, Strindex, StrindexSettings
+from strindex.file import FileBuffer
+from strindex.module import ModuleWrapper
+from strindex.strindex import Strindex, StrindexSettings
+from strindex.utils import Print, Progress
 
 
 def append_to_name(filepath: Path, suffix: str) -> Path:
@@ -449,7 +451,7 @@ def gui():
 		from strindex.gui import MainStrindexGUI
 	except ModuleNotFoundError:
 		raise ImportError(
-			'Please install the "PySide6" package (pip install pyside6) to use this feature.'
+			'Please install the "PySide6" package\n(pip install pyside6) to use this feature.'
 		) from None
 
 	return MainStrindexGUI().exec()
