@@ -4,7 +4,7 @@ from strindex.utils import ModuleSettings, Print
 
 SETTINGS = ModuleSettings(
 	supports_dynamic=True,
-	supports_external=True
+	supports_external=True,
 )
 
 

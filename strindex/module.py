@@ -11,7 +11,7 @@ from strindex.utils import ModuleSettings, Print
 MODULES = [
 	strindex.filetypes.iff,
 	strindex.filetypes.locres,
-	strindex.filetypes.pe
+	strindex.filetypes.pe,
 ]
 
 

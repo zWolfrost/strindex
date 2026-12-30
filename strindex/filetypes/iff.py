@@ -11,7 +11,7 @@ SETTINGS = ModuleSettings(
 	default_byte_order="little",
 	filter_after_create=False,
 	supports_dynamic=True,
-	supports_external=True
+	supports_external=True,
 )
 
 
@@ -30,7 +30,7 @@ def create(data: FileBuffer, strindex: Strindex) -> Strindex:
 		strindex, (
 			data.from_int if strindex.settings._external
 			else (lambda offset: data.from_int(offset - data.byte_length))
-		)
+		),
 	)
 
 
@@ -49,7 +49,7 @@ def patch(data: FileBuffer, strindex: Strindex) -> FileBuffer:
 		strindex,
 		lambda offset: data.from_int(offset - data.byte_length),
 		lambda offset: data.from_int(len(data) + offset),
-		lambda string: data.from_int(len(string.encode("utf-8"))) + string.encode("utf-8") + b"\x00"
+		lambda string: data.from_int(len(string.encode("utf-8"))) + string.encode("utf-8") + b"\x00",
 	)
 
 	data.cursor = 4

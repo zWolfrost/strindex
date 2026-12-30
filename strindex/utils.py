@@ -96,7 +96,7 @@ class Progress:
 		return wrapper
 
 	@staticmethod
-	def init_global_instance(*args, priority: int = 0, **kwargs):
+	def init_global_instance(*args, priority: int = 0, **kwargs) -> None:
 		if not hasattr(Progress, "global_instance_priority") or priority >= Progress.global_instance_priority:
 			Progress.global_instance = Progress(*args, **kwargs)
 			Progress.global_instance_priority = priority

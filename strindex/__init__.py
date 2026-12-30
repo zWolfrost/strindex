@@ -29,7 +29,7 @@ __all__ = [
 	"merge_csv",
 	"patch",
 	"unpatch",
-	"update"
+	"update",
 ]
 __version__ = "5.3.0"
 __license__ = "MIT"

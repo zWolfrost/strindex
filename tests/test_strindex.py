@@ -1,3 +1,5 @@
+# noqa: INP001
+
 import tempfile
 from collections.abc import Callable
 from contextlib import contextmanager
@@ -63,14 +65,14 @@ def kz_pe_strindex_force_fixed() -> Strindex:
 	return get_strindex("Katana ZERO.exe", StrindexSettings(
 		_minimal=True,
 		force_mode=True,
-		min_length=3
+		min_length=3,
 	))
 
 @fixture
 def kz_pe_strindex_full_fixed() -> Strindex:
 	return get_strindex("Katana ZERO.exe", StrindexSettings(
 		_minimal=True,
-		min_length=1
+		min_length=1,
 	))
 
 @fixture
@@ -83,7 +85,7 @@ def kz_pe_strindex_part_fixed() -> Strindex:
 		_minimal=True,
 		min_length=3,
 		prefix_bytes=["24c7442404", "ec04c70424"],
-		ranges=["00441078:0060e501"]
+		ranges=["00441078:0060e501"],
 	))
 
 @fixture
@@ -96,7 +98,7 @@ def kz_iff_strindex_part_fixed() -> Strindex:
 		_minimal=True,
 		min_length=3,
 		prefix_bytes=["01"],
-		ranges=["0104cd6c:010521e8"]
+		ranges=["0104cd6c:010521e8"],
 	))
 
 @fixture
@@ -109,7 +111,7 @@ def kz_iff_strindex_external() -> Strindex:
 @fixture
 def mole_locres_strindex_full_fixed() -> Strindex:
 	return get_strindex("Game.locres", StrindexSettings(
-		_minimal=True
+		_minimal=True,
 	))
 
 @fixture
@@ -136,7 +138,7 @@ def test_create_force(kz_pe_strindex_force_fixed: Strindex):
 def test_create_pe(
 	kz_pe_strindex_full_fixed: Strindex,
 	kz_pe_strindex_full_dynamic: Strindex,
-	kz_pe_strindex_part_fixed: Strindex
+	kz_pe_strindex_part_fixed: Strindex,
 ):
 	assert get_strindex_hash(kz_pe_strindex_full_fixed) == "cd301438"
 	assert get_strindex_hash(kz_pe_strindex_full_dynamic) == "1099f92c"
@@ -218,12 +220,12 @@ def test_update_conversion(kz_pe_strindex_part_dynamic: Strindex):
 
 		strindex.update(
 			get_file_path("Katana ZERO.exe"), temp_strindex.name, temp_strindex.name,
-			convert_type=Strindex.Type.FIXED
+			convert_type=Strindex.Type.FIXED,
 		)
 
 		strindex.update(
 			get_file_path("Katana ZERO.exe"), temp_strindex.name, temp_strindex.name,
-			convert_type=Strindex.Type.DYNAMIC
+			convert_type=Strindex.Type.DYNAMIC,
 		)
 
 		assert get_strindex_hash(kz_pe_strindex_part_dynamic) == get_file_hash(temp_strindex.name)

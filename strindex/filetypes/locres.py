@@ -6,7 +6,7 @@ SETTINGS = ModuleSettings(
 	magic_bytes=b"\x0e\x14\x74\x75",
 	default_byte_length=4,
 	default_byte_order="little",
-	supports_dynamic=True
+	supports_dynamic=True,
 )
 
 

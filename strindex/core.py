@@ -20,7 +20,7 @@ def append_to_stem(filepath: Path, suffix: str) -> Path:
 def create(
 	binary_filepath: str | Path,
 	output_strindex_path: str | Path | None,
-	settings: StrindexSettings
+	settings: StrindexSettings,
 ) -> str:
 	"""
 	Create a list of string replacement instructions (a strindex file)
@@ -48,7 +48,7 @@ def create(
 def patch(
 	binary_filepath: str | Path,
 	strindex_filepath: str | Path,
-	output_binary_filepath: str | Path | None
+	output_binary_filepath: str | Path | None,
 ) -> str:
 	"""
 	Patch a binary file using a strindex, or, in other words,
@@ -86,7 +86,7 @@ def patch(
 
 
 def unpatch(
-	binary_filepath: str | Path
+	binary_filepath: str | Path,
 ) -> str:
 	"""
 	Unpatch a binary file that was patched with a strindex,
@@ -111,7 +111,7 @@ def update(
 	binary_filepath: str | Path,
 	strindex_filepath: str | Path,
 	output_strindex_filepath: str | Path | None,
-	convert_type: Strindex.Type | None = None
+	convert_type: Strindex.Type | None = None,
 ) -> str:
 	"""
 	Update a strindex file pointers'
@@ -166,7 +166,7 @@ def update(
 	if no_pointers_count > 0:
 		Print.warning(
 			f"{no_pointers_count} strings could not be found and therefore\n"
-			"will have no pointers in the updated strindex file."
+			"will have no pointers in the updated strindex file.",
 		)
 	else:
 		Print.info("All strings were found and updated successfully.")
@@ -180,7 +180,7 @@ def update(
 
 def infer(
 	binary_filepath: str | Path,
-	strindex_filepath: str | Path
+	strindex_filepath: str | Path,
 ) -> str:
 	"""
 	Infer the most suitable values for
@@ -255,7 +255,7 @@ def infer(
 
 def filter( # noqa: A001
 	strindex_filepath: str | Path,
-	output_strindex_filepath: str | Path | None
+	output_strindex_filepath: str | Path | None,
 ) -> str:
 	"""
 	Filter a strindex by detected language, wordlist or length.
@@ -282,7 +282,7 @@ def filter( # noqa: A001
 				Print.warning("Filtering by language is not supported in compiled builds.")
 			else:
 				raise ImportError(
-					'Please install the "lingua" package (pip install lingua-language-detector) to filter by language.'
+					'Please install the "lingua" package (pip install lingua-language-detector) to filter by language.',
 				) from None
 
 		ALL_LANGUAGES = [code for code in vars(IsoCode639_1).values() if isinstance(code, IsoCode639_1)]
@@ -313,14 +313,14 @@ def filter( # noqa: A001
 
 	return Print.success(
 		f"Created strindex file with {len(strindex)} strings out of {initial_count} at\n"
-		f"{output_strindex_filepath}"
+		f"{output_strindex_filepath}",
 	)
 
 
 def diff(
 	strindex_1_filepath: str | Path,
 	strindex_2_filepath: str | Path,
-	output_strindex_filepath: str | Path | None
+	output_strindex_filepath: str | Path | None,
 ) -> str:
 	"""
 	Subtract (remove) the entries of the first strindex file
@@ -346,14 +346,14 @@ def diff(
 
 	return Print.success(
 		f"Created diff strindex file with {len(strindex_diff)} strings out of {len(strindex_1)} at\n"
-		f"{output_strindex_filepath}"
+		f"{output_strindex_filepath}",
 	)
 
 
 def merge(
 	strindex_1_filepath: str | Path,
 	strindex_2_filepath: str | Path,
-	output_strindex_filepath: str | Path | None
+	output_strindex_filepath: str | Path | None,
 ) -> str:
 	"""
 	Merge the first strindex file *into* the second one,
@@ -382,13 +382,13 @@ def merge(
 
 	return Print.success(
 		f"Created merged strindex file with {changed_entries} changed entries out of {len(strindex_1)} at\n"
-		f"{output_strindex_filepath}"
+		f"{output_strindex_filepath}",
 	)
 
 
 def export_csv(
 	strindex_filepath: str | Path,
-	output_csv_filepath: str | Path | None
+	output_csv_filepath: str | Path | None,
 ) -> str:
 	"""
 	Export a strindex to a CSV file.
@@ -413,7 +413,7 @@ def export_csv(
 def merge_csv(
 	strindex_filepath: str | Path,
 	csv_filepath: str | Path,
-	output_strindex_filepath: str | Path | None
+	output_strindex_filepath: str | Path | None,
 ) -> str:
 	"""
 	Merge a CSV file created with the export_csv function
@@ -440,7 +440,7 @@ def merge_csv(
 
 	return Print.success(
 		f"Created merged strindex file with {changed_entries} changed entries out of {len(original_strings)}"
-		f" at\n{output_strindex_filepath}"
+		f" at\n{output_strindex_filepath}",
 	)
 
 
@@ -451,7 +451,7 @@ def gui():
 		from strindex.gui import MainStrindexGUI
 	except ModuleNotFoundError:
 		raise ImportError(
-			'Please install the "PySide6" package\n(pip install pyside6) to use this feature.'
+			'Please install the "PySide6" package\n(pip install pyside6) to use this feature.',
 		) from None
 
 	return MainStrindexGUI().exec()
@@ -474,7 +474,7 @@ def get_parser() -> argparse.ArgumentParser:
 	parser = argparse.ArgumentParser(
 		prog="strindex",
 		exit_on_error=False,
-		formatter_class=argparse.RawTextHelpFormatter
+		formatter_class=argparse.RawTextHelpFormatter,
 	)
 
 	parser.description = (
@@ -582,8 +582,8 @@ def main(sysargs: list[str] | None = None) -> str | None:
 						prefix_bytes = args.prefix_bytes,
 						suffix_bytes = args.suffix_bytes,
 						ranges = args.range,
-						whitelist = args.whitelist
-					)
+						whitelist = args.whitelist,
+					),
 				)
 			case "patch":
 				require_files_num(2)
@@ -601,7 +601,7 @@ def main(sysargs: list[str] | None = None) -> str | None:
 					convert_type = (
 						Strindex.Type.FIXED if args.convert_to_fixed else
 						Strindex.Type.DYNAMIC if args.convert_to_dynamic else None
-					)
+					),
 				)
 			case "filter":
 				require_files_num(1)

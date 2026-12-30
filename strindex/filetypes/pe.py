@@ -13,7 +13,7 @@ SETTINGS = ModuleSettings(
 	default_byte_order="little",
 	filter_after_create=False,
 	supports_dynamic=True,
-	supports_external=True
+	supports_external=True,
 )
 
 SECTION_NAME = b".strdex"
@@ -29,13 +29,13 @@ class PEFileWrapper(pefile.PE):
 		if self.section_exists(SECTION_NAME):
 			raise ValueError(
 				f'This file contains a "{SECTION_NAME.decode("utf-8")}" section;\n'
-				"It has likely already been patched once, and can't be patched again."
+				"It has likely already been patched once, and can't be patched again.",
 			)
 
 		if b"\0Cabinet.dll\0" in data:
 			Print.warning(
 				"This PE file is likely a self-extracting CAB file;\n"
-				"You might want to extract the embedded files first."
+				"You might want to extract the embedded files first.",
 			)
 
 		self.__data__ = bytearray(self.__data__)
@@ -100,7 +100,7 @@ class PEFileWrapper(pefile.PE):
 		# Adjusting the SizeOfHeaders value.
 		self.set_dword_at_offset(
 			self.OPTIONAL_HEADER.get_file_offset() + 0x3C,
-			self.OPTIONAL_HEADER.SizeOfHeaders + self.OPTIONAL_HEADER.FileAlignment
+			self.OPTIONAL_HEADER.SizeOfHeaders + self.OPTIONAL_HEADER.FileAlignment,
 		)
 
 		section_raw_address_offset = section_table_offset + 0x14
@@ -110,7 +110,7 @@ class PEFileWrapper(pefile.PE):
 			if section.PointerToRawData != 0:
 				self.set_dword_at_offset(
 					section_raw_address_offset,
-					section.PointerToRawData + self.OPTIONAL_HEADER.FileAlignment
+					section.PointerToRawData + self.OPTIONAL_HEADER.FileAlignment,
 				)
 
 			section_raw_address_offset += 0x28
@@ -138,7 +138,7 @@ class PEFileWrapper(pefile.PE):
 		if self.FILE_HEADER.NumberOfSections != len(self.sections):
 			raise ValueError(
 				"The NumberOfSections specified in the file header "
-				"and the size of the sections list of pefile don't match."
+				"and the size of the sections list of pefile don't match.",
 			)
 
 		if len(name) > 8:
@@ -201,7 +201,7 @@ class PEFileWrapper(pefile.PE):
 		# SizeOfImage = ((VirtualAddress + VirtualSize) of the new last section)
 		self.OPTIONAL_HEADER.SizeOfImage = self._align_up(
 			self.sections[-1].VirtualAddress + self.sections[-1].Misc_VirtualSize,
-			self.OPTIONAL_HEADER.SectionAlignment
+			self.OPTIONAL_HEADER.SectionAlignment,
 		)
 
 		self.OPTIONAL_HEADER.SizeOfCode = 0
@@ -246,7 +246,7 @@ def create(data: FileBuffer, strindex: Strindex) -> Strindex:
 
 	return data.create_pointers_macro(
 		strindex,
-		lambda offset: data.from_int(pe.get_va_from_offset(offset))
+		lambda offset: data.from_int(pe.get_va_from_offset(offset)),
 	)
 
 
@@ -265,7 +265,7 @@ def patch(data: FileBuffer, strindex: Strindex) -> FileBuffer:
 		strindex,
 		lambda offset: data.from_int(pe.get_va_from_offset(offset)),
 		lambda offset: data.from_int(STRDEX_SECTION_BASE_VA + offset),
-		lambda string: string.encode("utf-8") + b"\x00"
+		lambda string: string.encode("utf-8") + b"\x00",
 	)
 
 	pe.__data__ = bytearray(data)

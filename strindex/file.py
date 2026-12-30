@@ -35,7 +35,7 @@ class FileBuffer(bytearray):
 		self,
 		sep: bytes = b"\x00",
 		min_length: int = 1,
-		ranges: list[range] | None = None
+		ranges: list[range] | None = None,
 	) -> list[tuple[str, int, int]]:
 		"""
 		Return all strings in a bytearray, separated by a given separator.
@@ -47,7 +47,7 @@ class FileBuffer(bytearray):
 			self,
 			int(sep[0]),
 			min_length,
-			[(r.start, r.stop) for r in (ranges or [])]
+			[(r.start, r.stop) for r in (ranges or [])],
 		)
 
 	@Progress.global_step
@@ -55,7 +55,7 @@ class FileBuffer(bytearray):
 		self,
 		search_lst: list[bytes],
 		prefix: bytes = b"\x00",
-		suffix: bytes = b"\x00"
+		suffix: bytes = b"\x00",
 	) -> list[int]:
 		"""
 		Return the index of the first occurrence of every search list string in a bytearray.
@@ -77,7 +77,7 @@ class FileBuffer(bytearray):
 					raise ValueError(
 						f"More than {MAX_MISSES} strings not found.\n"
 						"Please make sure the search list is ordered by occurrence order\n"
-						"and that the strings are present in the bytearray."
+						"and that the strings are present in the bytearray.",
 					)
 				continue
 			start_index = found_index + prefix_length + len(search_lst[search_index])
@@ -89,7 +89,7 @@ class FileBuffer(bytearray):
 		self,
 		search_lst: list[bytes],
 		prefixes: list[bytes] | None = None,
-		suffixes: list[bytes] | None = None
+		suffixes: list[bytes] | None = None,
 	) -> list[list[int]]:
 		"""
 		Return a list containing the indexes of each occurrence of every search list string in the bytearray.
@@ -187,7 +187,7 @@ class FileBuffer(bytearray):
 			BINARY_REGISTRY.keys(),
 			self.strings_search([BINARY_REGISTRY[fmt][0] for fmt in BINARY_REGISTRY]),
 			[BINARY_REGISTRY[fmt][1] for fmt in BINARY_REGISTRY],
-			strict=True
+			strict=True,
 		):
 			binaries_found[fmt] = []
 			for start_offset in start_offset_lst:
@@ -250,7 +250,7 @@ class FileBuffer(bytearray):
 		if len(replace_bytes) > original_length:
 			Print.warning(
 				f'Replace string "{replace}" at {hex(self.cursor)} is longer than the original string'
-				f' ({len(replace_bytes)} > {original_length}); Truncating.'
+				f' ({len(replace_bytes)} > {original_length}); Truncating.',
 			)
 			replace_bytes = replace_bytes[:original_length]
 		else:
@@ -262,7 +262,7 @@ class FileBuffer(bytearray):
 	def create_pointers_macro(
 		self,
 		strindex: Strindex,
-		original_bytes_from_offset: Callable[[int], bytes]
+		original_bytes_from_offset: Callable[[int], bytes],
 	) -> Strindex:
 		original_bytes_lst: list[bytes] = []
 
@@ -287,7 +287,7 @@ class FileBuffer(bytearray):
 			raise ValueError("No strings/binaries found in the file.")
 
 		strindex.pointers = self.strings_search(
-			original_bytes_lst, strindex.settings.prefix_bytes, strindex.settings.suffix_bytes
+			original_bytes_lst, strindex.settings.prefix_bytes, strindex.settings.suffix_bytes,
 		)
 
 		for i in reversed(range(len(strindex))):
@@ -304,7 +304,7 @@ class FileBuffer(bytearray):
 		strindex: Strindex,
 		original_bytes_from_offset: Callable[[int], bytes],
 		replaced_bytes_from_offset: Callable[[int], bytes],
-		data_from_string: Callable[[str], bytes]
+		data_from_string: Callable[[str], bytes],
 	) -> bytearray:
 		new_data = bytearray()
 
@@ -312,7 +312,7 @@ class FileBuffer(bytearray):
 			"original_bytes": [],
 			"replaced_bytes": [],
 			"pointers": [],
-			"switches": []
+			"switches": [],
 		}
 
 		strindex_original, strindex_switches = strindex.get_type_pointers(Strindex.Type.DYNAMIC)
@@ -329,13 +329,13 @@ class FileBuffer(bytearray):
 			new_data += data_from_string(strindex.settings.patch_replace_string(strindex_dynamic_strings[i]))
 
 		update_dict["pointers"] = self.strings_search(
-			update_dict["original_bytes"], strindex.settings.prefix_bytes, strindex.settings.suffix_bytes
+			update_dict["original_bytes"], strindex.settings.prefix_bytes, strindex.settings.suffix_bytes,
 		)
 
 		self.update_references(update_dict["pointers"], update_dict["replaced_bytes"], update_dict["switches"])
 
 		update_dict = {
-			"replaced_bytes": []
+			"replaced_bytes": [],
 		}
 
 		for string in strindex.get_type_strings(Strindex.Type.FIXED):
@@ -353,19 +353,19 @@ class FileBuffer(bytearray):
 		self,
 		offsets_lst: list[list[int]],
 		replaced_bytes_lst: list[bytes],
-		switches_lst: list[list[bool]] | None = None
+		switches_lst: list[list[bool]] | None = None,
 	):
 		if switches_lst is None:
 			switches_lst = [[True] * len(pointer) for pointer in offsets_lst]
 
 		for i, (offsets, replaced_bytes, switches) in enumerate(
-			zip(offsets_lst, replaced_bytes_lst, switches_lst, strict=True)
+			zip(offsets_lst, replaced_bytes_lst, switches_lst, strict=True),
 		):
 			if offsets:
 				if len(offsets) != len(switches):
 					Print.warning(
 						f"The number of switches for string #{i}\n"
-						f"doesn't match the number of pointers ({len(switches)} != {len(offsets)})"
+						f"doesn't match the number of pointers ({len(switches)} != {len(offsets)})",
 					)
 				for offset, switch in zip(offsets, switches, strict=False):
 					if switch:

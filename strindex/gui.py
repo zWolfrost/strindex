@@ -89,7 +89,7 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 		line_select = self.create_line_edit(line_text)
 		browse_button = self.create_button(
 			button_text,
-			lambda: line_select.setText(filepath) if (filepath := browse_callback()) else None
+			lambda: line_select.setText(filepath) if (filepath := browse_callback()) else None,
 		)
 
 		self._required.append(line_select)
@@ -100,14 +100,14 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 		return self.create_selection(
 			line_text,
 			button_text,
-			lambda: self.browse_files("Select File", "All Files (*)")
+			lambda: self.browse_files("Select File", "All Files (*)"),
 		)
 
 	def create_strindex_selection(self, line_text: str, button_text: str = "Browse strindex..."):
 		return self.create_selection(
 			line_text,
 			button_text,
-			lambda: self.browse_files("Select Strindex", "Strindex Files (*.txt *.gz)")
+			lambda: self.browse_files("Select Strindex", "Strindex Files (*.txt *.gz)"),
 		)
 
 	def create_action_button(self, text: str, progress_text: str, callback: Callable) -> QtWidgets.QPushButton:
@@ -265,7 +265,7 @@ class BaseStrindexGUI(QtWidgets.QWidget):
 	def show_message(
 		self,
 		text: str,
-		icon: QtWidgets.QMessageBox.Icon = QtWidgets.QMessageBox.Icon.NoIcon
+		icon: QtWidgets.QMessageBox.Icon = QtWidgets.QMessageBox.Icon.NoIcon,
 	) -> QtWidgets.QMessageBox:
 		msg = QtWidgets.QMessageBox()
 		msg.setWindowTitle(self.windowTitle())
@@ -352,17 +352,17 @@ class MainStrindexGUI(BaseStrindexGUI):
 		for gui_class, function in gui_action_map:
 			self.tab_widget.setTabToolTip(
 				self.tab_widget.addTab(gui_class(), gui_class.__name__.removesuffix("GUI")),
-				function.__doc__.strip().replace("\t", "")
+				function.__doc__.strip().replace("\t", ""),
 			)
 
 		self.tab_widget.setTabToolTip(
 			self.tab_widget.addTab(LogsGUI(self.logs_widget), LogsGUI.__name__.removesuffix("GUI")),
-			"View all logs."
+			"View all logs.",
 		)
 
 		version_label = QtWidgets.QLabel(
 			f"<a href='https://github.com/zWolfrost/strindex'>v{strindex.__version__}</a>"
-			" - press F1 for help"
+			" - press F1 for help",
 		)
 		version_label.setOpenExternalLinks(True)
 		version_label.setContentsMargins(3, 3, 3, 3)
@@ -418,7 +418,7 @@ class MainStrindexGUI(BaseStrindexGUI):
 				'which will be listed in a strindex file (".txt" extension).\n'
 				"After modifying the strings in the strindex file, "
 				"the *patch* tab is used to patch them back into the binary file.",
-				QtWidgets.QMessageBox.Icon.Information
+				QtWidgets.QMessageBox.Icon.Information,
 			)
 
 
@@ -428,31 +428,31 @@ class CreateGUI(BaseStrindexGUI):
 
 		self.create_line_edit(
 			"(Optional) Minimum length of strings to extract (default: 3)",
-			tooltip=StrindexSettings.get_doc("min_length")
+			tooltip=StrindexSettings.get_doc("min_length"),
 		)
 		self.create_padding(1)
 
 		self.create_line_edit(
 			"(Optional) Prefix bytes hex (comma-separated) e.g.: 24c7442404,ec04c70424",
-			tooltip=StrindexSettings.get_doc("prefix_bytes")
+			tooltip=StrindexSettings.get_doc("prefix_bytes"),
 		)
 		self.create_padding(1)
 
 		self.create_line_edit(
 			"(Optional) Suffix bytes hex (comma-separated) e.g.: 24c7442404,ec04c70424",
-			tooltip=StrindexSettings.get_doc("suffix_bytes")
+			tooltip=StrindexSettings.get_doc("suffix_bytes"),
 		)
 		self.create_padding(1)
 
 		self.create_line_edit(
 			"(Optional) Range offsets hex (comma-separated) e.g.: 018bc5ec:01a09fb1,00441078:0060e501",
-			tooltip=StrindexSettings.get_doc("ranges")
+			tooltip=StrindexSettings.get_doc("ranges"),
 		)
 		self.create_padding(1)
 
 		self.create_line_edit(
 			"(Optional) Whitelisted character sets (comma-separated) e.g.: latin,cyrillic",
-			tooltip=StrindexSettings.get_doc("whitelist")
+			tooltip=StrindexSettings.get_doc("whitelist"),
 		)
 		self.create_button(text="Help", callback=lambda: self.show_message(strindex.core.help_whitelist()))
 
@@ -476,7 +476,7 @@ class CreateGUI(BaseStrindexGUI):
 
 		self.create_hbox_widget([
 			chkbox_force, chkbox_dynamic, chkbox_external,
-			chkbox_reference, chkbox_minimal, checkbox_comment
+			chkbox_reference, chkbox_minimal, checkbox_comment,
 		])
 		self.create_padding(1)
 
@@ -497,8 +497,8 @@ class CreateGUI(BaseStrindexGUI):
 					prefix_bytes = prefix.split(",") if prefix else [],
 					suffix_bytes = suffix.split(",") if suffix else [],
 					ranges = ranges.split(",") if ranges else [],
-					whitelist = whitelists.split(",") if whitelists else []
-				))
+					whitelist = whitelists.split(",") if whitelists else [],
+				)),
 		)
 		self.create_padding(1)
 
@@ -513,13 +513,13 @@ class PatchGUI(BaseStrindexGUI):
 		self.create_action_button(
 			text="Patch file",
 			progress_text="Patching... %p%",
-			callback=lambda file, strdex: strindex.core.patch(file, strdex, None)
+			callback=lambda file, strdex: strindex.core.patch(file, strdex, None),
 		)
 
 		self.create_action_button(
 			text="Unpatch file",
 			progress_text="Unpatching... %p%",
-			callback=lambda file, _: strindex.core.unpatch(file)
+			callback=lambda file, _: strindex.core.unpatch(file),
 		)
 
 		self.create_grid_layout(2).setColumnStretch(0, 1)
@@ -555,7 +555,7 @@ class UpdateGUI(BaseStrindexGUI):
 			callback=lambda file, strdex, _, fixed, dynamic:
 			strindex.core.update(file, strdex, None, convert_type=(
 				Strindex.Type.FIXED if fixed else Strindex.Type.DYNAMIC if dynamic else None
-			))
+			)),
 		)
 		self.create_padding(1)
 
@@ -570,7 +570,7 @@ class InferGUI(BaseStrindexGUI):
 		self.create_action_button(
 			text="Infer information",
 			progress_text="Inferring... %p%",
-			callback=lambda file, strdex: strindex.core.infer(file, strdex) # noqa: PLW0108
+			callback=lambda file, strdex: strindex.core.infer(file, strdex), # noqa: PLW0108
 		)
 		self.create_padding(1)
 
@@ -584,7 +584,7 @@ class FilterGUI(BaseStrindexGUI):
 		self.create_action_button(
 			text="Filter strindex",
 			progress_text="Filtering... %p%",
-			callback=lambda strdex: strindex.core.filter(strdex, None)
+			callback=lambda strdex: strindex.core.filter(strdex, None),
 		)
 		self.create_padding(1)
 
@@ -599,7 +599,7 @@ class DiffGUI(BaseStrindexGUI):
 		self.create_action_button(
 			text="Diff strindex",
 			progress_text="Subtracting... %p%",
-			callback=lambda strdex1, strdex2: strindex.core.diff(strdex1, strdex2, None)
+			callback=lambda strdex1, strdex2: strindex.core.diff(strdex1, strdex2, None),
 		)
 		self.create_padding(1)
 
@@ -614,7 +614,7 @@ class MergeGUI(BaseStrindexGUI):
 		self.create_action_button(
 			text="Merge strindex",
 			progress_text="Merging... %p%",
-			callback=lambda strdex1, strdex2: strindex.core.merge(strdex1, strdex2, None)
+			callback=lambda strdex1, strdex2: strindex.core.merge(strdex1, strdex2, None),
 		)
 		self.create_padding(1)
 
@@ -628,20 +628,20 @@ class CSVGUI(BaseStrindexGUI):
 		self.create_action_button(
 			text="Export to CSV",
 			progress_text="Exporting... %p%",
-			callback=lambda strdex, _: strindex.core.export_csv(strdex, None)
+			callback=lambda strdex, _: strindex.core.export_csv(strdex, None),
 		)
 		self.create_padding(1)
 
 		self.create_selection(
 			line_text="*Select a CSV file to merge from",
 			button_text="Browse CSVs...",
-			browse_callback=lambda: self.browse_files("Select CSV", "CSV Files (*.csv)")
+			browse_callback=lambda: self.browse_files("Select CSV", "CSV Files (*.csv)"),
 		)
 
 		self.create_action_button(
 			text="Merge CSV",
 			progress_text="Merging... %p%",
-			callback=lambda strdex, csv: strindex.core.merge_csv(strdex, csv, None)
+			callback=lambda strdex, csv: strindex.core.merge_csv(strdex, csv, None),
 		)
 		self.create_padding(1)
 

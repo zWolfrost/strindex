@@ -286,7 +286,7 @@ class Strindex:
 					self.pointers.append([
 						CtrlEscape.unescape(original),
 						*([True] * int(switches.removeprefix("x")) if switches.removeprefix("x").isdigit()
-						else [s == Strindex.DYNAMIC_TRUE for s in switches if s])
+						else [s == Strindex.DYNAMIC_TRUE for s in switches if s]),
 					])
 					self.strings.append(None)
 				else:
@@ -312,7 +312,7 @@ class Strindex:
 
 	@classmethod
 	@Progress.global_step
-	def read(cls, filepath: str | Path, allow_empty: bool = False) -> "Strindex":
+	def read(cls, filepath: str | Path, *, allow_empty: bool = False) -> "Strindex":
 		"""Parse a strindex file and returns a Strindex object with the data."""
 
 		filepath = Path(filepath)
@@ -468,7 +468,7 @@ class Strindex:
 					"and, of course, edit lines in the Replacement column."), ""],
 				["", ""],
 				["Identification", "Replacement"],
-				*zip(self.get_identifications(), self.strings, strict=True)
+				*zip(self.get_identifications(), self.strings, strict=True),
 			])
 
 	def merge_csv(self, filepath: str | Path) -> None:
@@ -545,7 +545,7 @@ class Strindex:
 						if len(offsets) != len(self.pointers[i][1:]):
 							Print.warning(
 								f"The number of switches for string #{i}\n"
-								f"doesn't match the number of pointers ({len(offsets)} != {len(self.pointers[i][1:])})"
+								f"doesn't match the number of pointers ({len(offsets)} != {len(self.pointers[i][1:])})",
 							)
 						self.pointers[i] = [p for p, s in zip(offsets, self.pointers[i][1:], strict=False) if s]
 					search_i += 1
