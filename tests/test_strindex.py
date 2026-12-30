@@ -146,7 +146,7 @@ def test_create_iff(kz_iff_strindex_part_fixed: Strindex):
 	assert get_strindex_hash(kz_iff_strindex_part_fixed) == "e9defe3d"
 
 def test_create_iff_external(kz_iff_strindex_external: Strindex):
-	assert get_strindex_hash(kz_iff_strindex_external) == "0c691aee"
+	assert get_strindex_hash(kz_iff_strindex_external) == "daee7f68"
 
 def test_create_locres(mole_locres_strindex_full_fixed: Strindex):
 	assert get_strindex_hash(mole_locres_strindex_full_fixed) == "d5462d92"

@@ -127,7 +127,7 @@ class FileBuffer(bytearray):
 
 		return search_lst_indices[::combination_count]
 
-	def binary_search(self) -> dict[str, list[tuple[int, int]]]:
+	def binaries_search(self) -> dict[str, list[tuple[int, int]]]:
 		"""
 		Return a list of tuples containing the start and end indexes
 		of each binary file in the bytearray.
@@ -141,7 +141,7 @@ class FileBuffer(bytearray):
 
 		def riff(form: bytes):
 			def find_end(o: int):
-				if self[o+8 : o+12] != form:
+				if self[o + 8:o + 12] != form:
 					return -1
 				return o + 8 + u("<I", o + 4)
 			return find_end
@@ -171,7 +171,7 @@ class FileBuffer(bytearray):
 				end = max(end, u(">I", r + 8) + u(">I", r + 12))
 			return o + min((end + 3) & ~3, len(self) - o)
 
-		BINARY_SD = {
+		BINARY_REGISTRY = {
 			"png": (b"\x89PNG\r\n\x1a\n", png),
 			"webp": (b"RIFF", riff(b"WEBP")),
 			"wav": (b"RIFF", riff(b"WAVE")),
@@ -184,9 +184,9 @@ class FileBuffer(bytearray):
 		binaries_found: dict[str, list[tuple[int, int]]] = {}
 
 		for fmt, start_offset_lst, end_offset_func in zip(
-			BINARY_SD.keys(),
-			self.strings_search([BINARY_SD[fmt][0] for fmt in BINARY_SD]),
-			[BINARY_SD[fmt][1] for fmt in BINARY_SD],
+			BINARY_REGISTRY.keys(),
+			self.strings_search([BINARY_REGISTRY[fmt][0] for fmt in BINARY_REGISTRY]),
+			[BINARY_REGISTRY[fmt][1] for fmt in BINARY_REGISTRY],
 			strict=True
 		):
 			binaries_found[fmt] = []
@@ -267,10 +267,10 @@ class FileBuffer(bytearray):
 		original_bytes_lst: list[bytes] = []
 
 		if strindex.settings._external:
-			for binary_format, pointers in self.binary_search().items():
+			for binary_format, pointers in self.binaries_search().items():
 				for (start_offset, end_offset) in pointers:
 					if original_bytes := original_bytes_from_offset(start_offset):
-						filepath = f"./external/{start_offset:08x}.{binary_format}"
+						filepath = f"{start_offset:08x}.{binary_format}"
 						original_bytes_lst.append(original_bytes)
 						strindex.strings.append(filepath)
 						strindex.external[filepath] = self[start_offset:end_offset]
@@ -351,15 +351,15 @@ class FileBuffer(bytearray):
 
 	def update_references(
 		self,
-		lst_offsets: list[list[int]],
-		lst_replaced_bytes: list[bytes],
-		lst_switches: list[list[bool]] | None = None
+		offsets_lst: list[list[int]],
+		replaced_bytes_lst: list[bytes],
+		switches_lst: list[list[bool]] | None = None
 	):
-		if lst_switches is None:
-			lst_switches = [[True] * len(pointer) for pointer in lst_offsets]
+		if switches_lst is None:
+			switches_lst = [[True] * len(pointer) for pointer in offsets_lst]
 
 		for i, (offsets, replaced_bytes, switches) in enumerate(
-			zip(lst_offsets, lst_replaced_bytes, lst_switches, strict=True)
+			zip(offsets_lst, replaced_bytes_lst, switches_lst, strict=True)
 		):
 			if offsets:
 				if len(offsets) != len(switches):

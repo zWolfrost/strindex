@@ -193,6 +193,8 @@ class Strindex:
 
 	external: dict[str, bytes]
 
+	filepath: Path | None = None
+
 
 	def __init__(self):
 		self.settings = StrindexSettings()
@@ -202,6 +204,8 @@ class Strindex:
 		self.strings = []
 
 		self.external = {}
+
+		self.filepath = None
 
 
 	class Type(IntEnum):
@@ -217,6 +221,8 @@ class Strindex:
 	DYNAMIC_PREFIX = POINTERS_PREFIX + "d" + TOKEN_DELIMITER
 	DYNAMIC_TRUE = "+"
 	DYNAMIC_FALSE = "-"
+
+	EXTERNAL_DIR = "external"
 
 
 	def get_type_pointers(self, ch_type: "Strindex.Type") -> list[list[int]] | tuple[list[str], list[list[bool]]]:
@@ -310,6 +316,7 @@ class Strindex:
 		filepath = Path(filepath)
 
 		strindex = cls()
+		strindex.filepath = filepath
 
 		try:
 			with strindex.get_strindex_stream(filepath) as f:
@@ -361,9 +368,10 @@ class Strindex:
 			if len(tar_members_txt) != 1:
 				raise ValueError(f"Expected exactly one .txt file in tar archive, found {len(tar_members_txt)}.")
 
+			tar_members.remove(tar_members_txt[0])
+
 			for member in tar_members:
-				if Path(member.name).suffix != ".txt":
-					self.external[member.name] = tar.extractfile(member).read()
+				self.external[member.name] = tar.extractfile(member).read()
 
 			with io.TextIOWrapper(tar.extractfile(tar_members_txt[0]), encoding="utf-8", newline=None) as f:
 				yield f
@@ -438,7 +446,7 @@ class Strindex:
 			for ext_path, ext_data in self.external.items():
 				if ext_path not in strings_set or ext_data is None:
 					continue
-				full_ext_path = filepath.parent / ext_path
+				full_ext_path = filepath.parent / Strindex.EXTERNAL_DIR / ext_path
 				full_ext_path.parent.mkdir(parents=True, exist_ok=True)
 				full_ext_path.write_bytes(ext_data)
 
@@ -493,31 +501,40 @@ class Strindex:
 						search_index += 1
 
 	def fetch_external(self):
+		possible_paths: list[Path] = [Path.cwd()]
+
+		if self.filepath is not None:
+			possible_paths.insert(0, self.filepath.parent)
+
+		possible_paths = [item for path in possible_paths for item in (path, path / Strindex.EXTERNAL_DIR)]
+
 		for ext_path in self.external:
 			if self.external[ext_path] is not None:
 				continue
 
-			for ext_root in (Path.cwd(), Path.cwd() / "external"):
-				full_ext_path = ext_root / Path(ext_path)
+			for ext_root in possible_paths:
+				full_ext_path = ext_root / ext_path
 				if full_ext_path.is_file():
 					self.external[ext_path] = full_ext_path.read_bytes()
 					break
 			else:
 				raise FileNotFoundError(f"External file not found:\n{ext_path}")
 
+		if self.external:
+			Print.info(f"Fetched {len(self.external)} external files.")
 
-	def normalize_to_fixed(self, full_lst_offsets: list[int], full_lst_strings: list[str]):
+	def normalize_to_fixed(self, offsets_full_lst: list[int], strings_full_lst: list[str]):
 		"""Convert dynamic strings to fixed strings and deletes them if necessary."""
 
-		assert len(full_lst_strings) == len(full_lst_offsets), \
+		assert len(strings_full_lst) == len(offsets_full_lst), \
 			"The full string and offset lists must be the same length."
 
 		search_i = 0
 		for i in range(len(self)):
 			if self.types[i] == Strindex.Type.DYNAMIC:
 				try:
-					search_i = full_lst_strings.index(self.pointers[i][0], search_i)
-					offsets = full_lst_offsets[search_i]
+					search_i = strings_full_lst.index(self.pointers[i][0], search_i)
+					offsets = offsets_full_lst[search_i]
 				except ValueError:
 					pass
 				else:
@@ -540,14 +557,14 @@ class Strindex:
 
 
 	def __len__(self) -> int:
-		lst_lengths = (len(self.types), len(self.pointers), len(self.strings))
+		length_lst = (len(self.types), len(self.pointers), len(self.strings))
 
-		assert len({length for length in lst_lengths if length > 0}) <= 1, (
+		assert len({length for length in length_lst if length > 0}) <= 1, (
 			f"Types, pointers and strings lists are not the same length"
 			f" ({len(self.types)} != {len(self.pointers)} != {len(self.strings)})."
 		)
 
-		return max(lst_lengths)
+		return max(length_lst)
 
 	def __delitem__(self, i: int):
 		if self.types:
