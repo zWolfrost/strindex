@@ -495,6 +495,8 @@ class Strindex:
 					self.strings[search_index] = row[header_ids["Replacement"]]
 					search_index += 1
 
+			del self[search_index:]
+
 	def fetch_external(self):
 		possible_paths: list[Path] = [Path.cwd()]
 

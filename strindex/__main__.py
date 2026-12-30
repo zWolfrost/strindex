@@ -28,8 +28,6 @@
 # nuitka-project: --noinclude-dlls=libcrypto*
 # nuitka-project: --noinclude-dlls=libssl*
 
-# nuitka-project: --nofollow-import-to=lingua
-
 import sys
 
 from strindex.core import main
