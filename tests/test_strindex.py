@@ -271,7 +271,7 @@ def test_csv_rw(kz_pe_strindex_full_dynamic: Strindex):
 		kz_pe_strindex_full_dynamic.write(temp_strindex_in.name)
 
 		main("export_csv", temp_strindex_in.name, "-o", temp_csv_out.name)
-		main("merge_csv", temp_strindex_in.name, temp_csv_out.name, "-o", temp_strindex_out.name)
+		main("import_csv", temp_strindex_in.name, temp_csv_out.name, "-o", temp_strindex_out.name)
 
 		assert get_strindex_hash(kz_pe_strindex_full_dynamic) == get_file_hash(temp_strindex_out.name)
 

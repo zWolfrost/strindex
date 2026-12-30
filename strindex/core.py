@@ -392,7 +392,7 @@ def export_csv(
 	"""
 	Export a strindex to a CSV file.
 	This is a lossy operation, and the CSV file can only be merged
-	back into its original strindex by using the merge_csv function.
+	back into its original strindex by using the import_csv function.
 	"""
 
 	strindex_filepath = Path(strindex_filepath)
@@ -406,16 +406,16 @@ def export_csv(
 
 	strindex.export_csv(output_csv_filepath)
 
-	return Print.success(f"Created CSV file with {len(strindex)} entries at\n{output_csv_filepath}")
+	return Print.success(f"Exported CSV file with {len(strindex)} entries at\n{output_csv_filepath}")
 
 
-def merge_csv(
+def import_csv(
 	strindex_filepath: str | Path,
 	csv_filepath: str | Path,
 	output_strindex_filepath: str | Path | None,
 ) -> str:
 	"""
-	Merge a CSV file created with the export_csv function
+	Import a CSV file created with the export_csv function
 	into its original strindex file.
 	"""
 
@@ -429,16 +429,14 @@ def merge_csv(
 
 	strindex = Strindex.read(strindex_filepath)
 
-	original_strings = strindex.strings.copy()
+	original_count = len(strindex)
 
-	strindex.merge_csv(csv_filepath)
-
-	changed_entries = sum(1 for i in range(len(original_strings)) if original_strings[i] != strindex.strings[i])
+	strindex.import_csv(csv_filepath)
 
 	strindex.write(output_strindex_filepath)
 
 	return Print.success(
-		f"Created merged strindex file with {changed_entries} changed entries out of {len(original_strings)}"
+		f"Imported CSV file with {len(strindex)} entries out of {original_count}"
 		f" at\n{output_strindex_filepath}",
 	)
 
@@ -468,7 +466,7 @@ def help_whitelist() -> str:
 
 
 def get_parser() -> argparse.ArgumentParser:
-	ACTIONS = (create, patch, unpatch, update, infer, filter, diff, merge, export_csv, merge_csv, gui)
+	ACTIONS = (create, patch, unpatch, update, infer, filter, diff, merge, export_csv, import_csv, gui)
 
 	parser = argparse.ArgumentParser(
 		prog="strindex",
@@ -604,9 +602,9 @@ def main(sysargs: list[str] | None = None) -> str | None:
 			case "export_csv":
 				require_files_num(1)
 				message = export_csv(*args.files, args.output)
-			case "merge_csv":
+			case "import_csv":
 				require_files_num(2)
-				message = merge_csv(*args.files, args.output)
+				message = import_csv(*args.files, args.output)
 			case "gui":
 				require_files_num(0)
 				message = gui()

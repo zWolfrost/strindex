@@ -633,15 +633,15 @@ class CSVGUI(BaseStrindexGUI):
 		self.create_padding(1)
 
 		self.create_selection(
-			line_text="*Select a CSV file to merge from",
+			line_text="*Select a CSV file to import",
 			button_text="Browse CSVs...",
 			browse_callback=lambda: self.browse_files("Select CSV", "CSV Files (*.csv)"),
 		)
 
 		self.create_action_button(
-			text="Merge CSV",
-			progress_text="Merging... %p%",
-			callback=lambda strdex, csv: strindex.core.merge_csv(strdex, csv, None),
+			text="Import CSV",
+			progress_text="Importing... %p%",
+			callback=lambda strdex, csv: strindex.core.import_csv(strdex, csv, None),
 		)
 		self.create_padding(1)
 

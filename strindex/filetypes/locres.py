@@ -51,10 +51,9 @@ def detect_meta_length(data: FileBuffer, offset: int) -> tuple[bytes, int]: # HA
 			if get_string(data, length) == "":
 				raise ValueError
 		except (UnicodeDecodeError, ValueError):
-			pass
-		else:
-			data.cursor = offset
-			return i*4
+			continue
+		data.cursor = offset
+		return i*4
 	raise ValueError("Failed to detect metadata length")
 
 
