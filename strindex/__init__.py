@@ -1,4 +1,4 @@
-from strindex.core import create, diff, export_csv, filter, import_csv, infer, main, merge, patch, unpatch, update  # noqa: A004
+from strindex.core import create, diff, export_csv, import_csv, infer, main, merge, patch, unpatch, update
 from strindex.file import FileBuffer
 from strindex.module import ModuleWrapper
 from strindex.strindex import Strindex, StrindexSettings
@@ -22,7 +22,6 @@ __all__ = [
 	"create",
 	"diff",
 	"export_csv",
-	"filter",
 	"import_csv",
 	"infer",
 	"main",

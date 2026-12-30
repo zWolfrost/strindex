@@ -10,7 +10,7 @@ import pytest
 from PySide6.QtCore import QTimer
 
 import strindex
-from strindex import FileBuffer, MainStrindexGUI, Strindex, StrindexSettings
+from strindex import FileBuffer, MainStrindexGUI, Strindex
 
 
 def main(*args: list[str]) -> str:
@@ -136,7 +136,7 @@ def test_strindex_settings_rw(strindex_example: Strindex):
 	for i in reversed(range(len(strindex_example))):
 		del strindex_example[i]
 
-	assert get_strindex_hash(strindex_example) == "8c023319"
+	assert get_strindex_hash(strindex_example) == "9e894104"
 
 def test_create_force(kz_pe_strindex_force_fixed: Strindex):
 	assert get_strindex_hash(kz_pe_strindex_force_fixed) == "1f41523f"
@@ -236,16 +236,6 @@ def test_infer(kz_pe_strindex_part_fixed: Strindex):
 		infer = main("infer", get_file_path("Katana ZERO.exe"), temp_strindex_in.name)
 
 		assert FileBuffer(infer.encode()).hash == "74ab0352"
-
-def test_filter():
-	with temp_open() as temp_strindex_in, temp_open() as temp_strindex_out:
-		kz_exe_tar_gz = Strindex.read(get_file_path("kz_exe.tar.gz"))
-		kz_exe_tar_gz.settings = StrindexSettings(min_length=5, whitelist=["latin"])
-		kz_exe_tar_gz.write(temp_strindex_in.name)
-
-		main("filter", temp_strindex_in.name, "-o", temp_strindex_out.name)
-
-		assert len(Strindex.read(temp_strindex_out.name)) == 706
 
 def test_diff(kz_pe_strindex_full_fixed: Strindex, kz_pe_strindex_part_fixed: Strindex):
 	with temp_open() as temp_strindex_in1, temp_open() as temp_strindex_in2, temp_open() as temp_strindex_out:

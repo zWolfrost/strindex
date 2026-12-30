@@ -343,7 +343,6 @@ class MainStrindexGUI(BaseStrindexGUI):
 			(PatchGUI, strindex.core.patch),
 			(UpdateGUI, strindex.core.update),
 			(InferGUI, strindex.core.infer),
-			(FilterGUI, strindex.core.filter),
 			(DiffGUI, strindex.core.diff),
 			(MergeGUI, strindex.core.merge),
 			(CSVGUI, strindex.core.export_csv),
@@ -571,20 +570,6 @@ class InferGUI(BaseStrindexGUI):
 			text="Infer information",
 			progress_text="Inferring... %p%",
 			callback=lambda file, strdex: strindex.core.infer(file, strdex), # noqa: PLW0108
-		)
-		self.create_padding(1)
-
-		self.create_grid_layout(2).setColumnStretch(0, 1)
-
-
-class FilterGUI(BaseStrindexGUI):
-	def setup(self):
-		self.create_strindex_selection(line_text="*Select a strindex to filter")
-
-		self.create_action_button(
-			text="Filter strindex",
-			progress_text="Filtering... %p%",
-			callback=lambda strdex: strindex.core.filter(strdex, None),
 		)
 		self.create_padding(1)
 

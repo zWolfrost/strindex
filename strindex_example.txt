@@ -57,16 +57,6 @@ whitelist = [ "latin", "spanish", "cyrillic" ]
 # but you still prefer to be grammatically correct in the strindex body.
 patch_replace = { "ì" = "í", "Ì" = "Í", "ò" = "ó", "Ò" = "Ó" }
 
-# Pattern used in the [filter] action to remove some characters, improving language detection.
-# In this case, this removes characters used to handle the game dialog boxes color, speed etc.
-clean_pattern = "\\[.*?\\]|\\*"
-
-# Used in the [filter] action to filter a strindex file by the detected language of the strings.
-source_language = "es"
-
-# Used in the [filter] action to help identifying the languages better, giving it fewer options.
-among_languages = [ "en", "ja", "ko", "de", "fr", "es", "pt", "ru", "zh" ]
-
 
 
 # ==========================================STRINDEX BODY==========================================

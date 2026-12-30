@@ -2,7 +2,6 @@ import csv
 import dataclasses
 import gzip
 import io
-import re
 import tarfile
 import tomllib
 from collections.abc import Generator
@@ -61,10 +60,6 @@ class StrindexSettings:
 	whitelist: list[str] = dataclasses.field(default_factory=list, metadata={"help":
 		"Character sets to whitelist when filtering strings.\nIf not set, all characters are allowed."})
 	patch_replace: dict[str, str] = dataclasses.field(default_factory=dict)
-	clean_pattern: str = dataclasses.field(default="")
-	source_language: str | None = dataclasses.field(default=None)
-	target_language: str | None = dataclasses.field(default=None)
-	among_languages: list[str] = dataclasses.field(default_factory=list)
 
 	def __post_init__(self):
 		self.min_length = max(int(self.min_length), 1)
@@ -147,9 +142,6 @@ class StrindexSettings:
 				raise ValueError("One or more ranges overlap.")
 
 		return ranges_sorted
-
-	def clean_string(self, string: str) -> str:
-		return re.sub(self.clean_pattern, "", string)
 
 	def patch_replace_string(self, string: str) -> str:
 		"""Replace the strings in the patch with the new strings."""

@@ -252,70 +252,6 @@ def infer(
 	return Print.info(infer_output)
 
 
-def filter( # noqa: A001
-	strindex_filepath: str | Path,
-	output_strindex_filepath: str | Path | None,
-) -> str:
-	"""
-	Filter a strindex by detected language, wordlist or length.
-	Those can be specified in the strindex settings.
-	"""
-
-	Progress.init_global_instance(4)
-
-	strindex_filepath = Path(strindex_filepath)
-	output_strindex_filepath = (
-		append_to_stem(strindex_filepath, "_filtered").with_suffix(".txt")
-		if output_strindex_filepath is None
-		else Path(output_strindex_filepath)
-	)
-
-	strindex = Strindex.read(strindex_filepath)
-	initial_count = len(strindex)
-
-	if strindex.settings.source_language:
-		try:
-			from lingua import IsoCode639_1, LanguageDetectorBuilder
-		except ImportError:
-			if "__compiled__" in globals():
-				Print.warning("Filtering by language is not supported in compiled builds.")
-			else:
-				raise ImportError(
-					'Please install the "lingua" package (pip install lingua-language-detector) to filter by language.',
-				) from None
-
-		ALL_LANGUAGES = [code for code in vars(IsoCode639_1).values() if isinstance(code, IsoCode639_1)]
-		SETTINGS_LANGUAGES = [IsoCode639_1.from_str(code.upper()) for code in strindex.settings.among_languages or []]
-
-		detector = LanguageDetectorBuilder.from_iso_codes_639_1(*(SETTINGS_LANGUAGES or ALL_LANGUAGES)).build()
-
-	Progress.global_instance()
-
-	def is_source_language(string: str) -> bool:
-		MIN_CONFIDENCE_VALUE = 0.5
-		string_clean = strindex.settings.clean_string(string)
-		confidence = detector.compute_language_confidence_values(string_clean)[0]
-		isocode_639_1 = IsoCode639_1.from_str(strindex.settings.source_language.upper())
-		return confidence.language.iso_code_639_1 == isocode_639_1 and confidence.value > MIN_CONFIDENCE_VALUE
-
-	for i, string in reversed(list(enumerate(strindex.get_overwrite_or_original()))):
-		if (
-			(len(string.encode("utf-8")) < strindex.settings.min_length) or
-			(not strindex.settings.is_in_whitelist(string)) or
-			(strindex.settings.source_language and not is_source_language(string))
-		):
-			del strindex[i]
-
-	Progress.global_instance()
-
-	strindex.write(output_strindex_filepath)
-
-	return Print.success(
-		f"Created strindex file with {len(strindex)} strings out of {initial_count} at\n"
-		f"{output_strindex_filepath}",
-	)
-
-
 def diff(
 	strindex_1_filepath: str | Path,
 	strindex_2_filepath: str | Path,
@@ -466,7 +402,7 @@ def help_whitelist() -> str:
 
 
 def get_parser() -> argparse.ArgumentParser:
-	ACTIONS = (create, patch, unpatch, update, infer, filter, diff, merge, export_csv, import_csv, gui)
+	ACTIONS = (create, patch, unpatch, update, infer, diff, merge, export_csv, import_csv, gui)
 
 	parser = argparse.ArgumentParser(
 		prog="strindex",
@@ -590,9 +526,6 @@ def main(sysargs: list[str] | None = None) -> str | None:
 						Strindex.Type.DYNAMIC if args.convert_to_dynamic else None
 					),
 				)
-			case "filter":
-				require_files_num(1)
-				message = filter(*args.files, args.output)
 			case "diff":
 				require_files_num(2)
 				message = diff(*args.files, args.output)
