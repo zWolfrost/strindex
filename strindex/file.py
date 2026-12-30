@@ -249,8 +249,8 @@ class FileBuffer(bytearray):
 
 		if len(replace_bytes) > original_length:
 			Print.warning(
-				f'Replace string "{replace}" at {hex(self.cursor)} is longer than the original string'
-				f' ({len(replace_bytes)} > {original_length}); Truncating.',
+				f'Replace string "{replace}" at {hex(self.cursor)}\n'
+				f'is longer than the original string ({len(replace_bytes)} > {original_length}); Truncating.',
 			)
 			replace_bytes = replace_bytes[:original_length]
 		else:

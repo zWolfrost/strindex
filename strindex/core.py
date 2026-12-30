@@ -535,9 +535,9 @@ def get_parser() -> argparse.ArgumentParser:
 		help=(StrindexSettings.get_doc("whitelist") + APPEND_SPECIFY_INFO))
 
 	update_group = parser.add_argument_group("[update] exclusive options").add_mutually_exclusive_group()
-	update_group.add_argument("--convert-to-dynamic", action="store_true",
+	update_group.add_argument("-CD", "--convert-to-dynamic", action="store_true",
 		help="Convert all of the fixed pointers\nin the strindex to dynamic ones.")
-	update_group.add_argument("--convert-to-fixed", action="store_true",
+	update_group.add_argument("-CF", "--convert-to-fixed", action="store_true",
 		help="Convert all of the dynamic pointers\nin the strindex to fixed ones.")
 
 	return parser

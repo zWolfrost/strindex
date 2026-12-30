@@ -10,8 +10,11 @@ import pytest
 from PySide6.QtCore import QTimer
 
 import strindex
-from strindex import FileBuffer, Strindex, StrindexSettings
+from strindex import FileBuffer, MainStrindexGUI, Strindex, StrindexSettings
 
+
+def main(*args: list[str]) -> str:
+	return strindex.main([*args, "--quiet"])
 
 @contextmanager
 def temp_open(*args, **kwargs):
@@ -43,9 +46,9 @@ def get_strindex_hash(strindex_obj: Strindex) -> str:
 		strindex_obj.write(temp_strindex.name)
 		return get_file_hash(temp_strindex.name)
 
-def get_strindex(filename: str, settings: StrindexSettings) -> Strindex:
+def get_strindex(filename: str, settings: list[str]) -> Strindex:
 	with temp_open() as temp_strindex:
-		strindex.create(get_file_path(filename), temp_strindex.name, settings)
+		main("create", get_file_path(filename), "-o", temp_strindex.name, *settings)
 		return Strindex.read(temp_strindex.name)
 
 def convert_strindex_to_dynamic(strindex_obj: Strindex) -> Strindex:
@@ -62,18 +65,18 @@ def strindex_example() -> Strindex:
 
 @fixture
 def kz_pe_strindex_force_fixed() -> Strindex:
-	return get_strindex("Katana ZERO.exe", StrindexSettings(
-		_minimal=True,
-		force_mode=True,
-		min_length=3,
-	))
+	return get_strindex("Katana ZERO.exe", [
+		"--minimal",
+		"--force-mode",
+		"--min-length", "3",
+	])
 
 @fixture
 def kz_pe_strindex_full_fixed() -> Strindex:
-	return get_strindex("Katana ZERO.exe", StrindexSettings(
-		_minimal=True,
-		min_length=1,
-	))
+	return get_strindex("Katana ZERO.exe", [
+		"--minimal",
+		"--min-length", "1",
+	])
 
 @fixture
 def kz_pe_strindex_full_dynamic(kz_pe_strindex_full_fixed: Strindex) -> Strindex:
@@ -81,12 +84,13 @@ def kz_pe_strindex_full_dynamic(kz_pe_strindex_full_fixed: Strindex) -> Strindex
 
 @fixture
 def kz_pe_strindex_part_fixed() -> Strindex:
-	return get_strindex("Katana ZERO.exe", StrindexSettings(
-		_minimal=True,
-		min_length=3,
-		prefix_bytes=["24c7442404", "ec04c70424"],
-		ranges=["00441078:0060e501"],
-	))
+	return get_strindex("Katana ZERO.exe", [
+		"--minimal",
+		"--min-length", "3",
+		"--prefix-bytes", "24c7442404",
+		"--prefix-bytes", "ec04c70424",
+		"--range", "00441078:0060e501",
+	])
 
 @fixture
 def kz_pe_strindex_part_dynamic(kz_pe_strindex_part_fixed: Strindex) -> Strindex:
@@ -94,25 +98,27 @@ def kz_pe_strindex_part_dynamic(kz_pe_strindex_part_fixed: Strindex) -> Strindex
 
 @fixture
 def kz_iff_strindex_part_fixed() -> Strindex:
-	return get_strindex("data.win", StrindexSettings(
-		_minimal=True,
-		min_length=3,
-		prefix_bytes=["01"],
-		ranges=["0104cd6c:010521e8"],
-	))
+	return get_strindex("data.win", [
+		"--minimal",
+		"--min-length", "3",
+		"--prefix-bytes", "01",
+		"--range", "0104cd6c:010521e8",
+	])
 
 @fixture
 def kz_iff_strindex_external() -> Strindex:
-	return get_strindex("data.win", StrindexSettings(
-		_minimal=True,
-		_external=True,
-	))
+	return get_strindex("data.win", [
+		"--minimal",
+		"--external",
+		"--min-length", "1",
+	])
 
 @fixture
 def mole_locres_strindex_full_fixed() -> Strindex:
-	return get_strindex("Game.locres", StrindexSettings(
-		_minimal=True,
-	))
+	return get_strindex("Game.locres", [
+		"--minimal",
+		"--min-length", "1",
+	])
 
 @fixture
 def mole_locres_strindex_full_dynamic(mole_locres_strindex_full_fixed: Strindex) -> Strindex:
@@ -155,42 +161,42 @@ def test_create_locres(mole_locres_strindex_full_fixed: Strindex):
 
 def test_patch_pe(kz_pe_strindex_full_fixed: Strindex, kz_pe_strindex_part_fixed: Strindex):
 	with temp_open() as temp_strindex, temp_open() as temp_file:
-		strindex.patch(get_file_path("Katana ZERO.exe"), get_file_path("kz_exe.tar.gz"), temp_file.name)
+		main("patch", get_file_path("Katana ZERO.exe"), get_file_path("kz_exe.tar.gz"), "-o", temp_file.name)
 		assert get_file_hash(temp_file.name) == "2008561c"
 
 		kz_pe_strindex_full_fixed.write(temp_strindex.name)
-		strindex.patch(get_file_path("Katana ZERO.exe"), temp_strindex.name, temp_file.name)
+		main("patch", get_file_path("Katana ZERO.exe"), temp_strindex.name, "-o", temp_file.name)
 		assert get_file_hash(temp_file.name) == "05c1cef5"
 
 		kz_pe_strindex_part_fixed.write(temp_strindex.name)
-		strindex.patch(get_file_path("Katana ZERO.exe"), temp_strindex.name, temp_file.name)
+		main("patch", get_file_path("Katana ZERO.exe"), temp_strindex.name, "-o", temp_file.name)
 		assert get_file_hash(temp_file.name) == "044cbfd3"
 
 def test_patch_iff(kz_iff_strindex_part_fixed: Strindex):
 	with temp_open() as temp_strindex, temp_open() as temp_file:
 		kz_iff_strindex_part_fixed.write(temp_strindex.name)
-		strindex.patch(get_file_path("data.win"), temp_strindex.name, temp_file.name)
+		main("patch", get_file_path("data.win"), temp_strindex.name, "-o", temp_file.name)
 		assert get_file_hash(temp_file.name) == "c6f81fa5"
 
 def test_patch_iff_external():
 	with temp_open() as temp_file:
-		strindex.patch(get_file_path("data.win"), get_file_path("kz_datawin.tar.gz"), temp_file.name)
+		main("patch", get_file_path("data.win"), get_file_path("kz_datawin.tar.gz"), "-o", temp_file.name)
 		assert get_file_hash(temp_file.name) == "9b1c139a"
 
 def test_patch_locres(mole_locres_strindex_full_fixed: Strindex, mole_locres_strindex_full_dynamic: Strindex):
 	with temp_open() as temp_strindex, temp_open() as temp_file:
 		for mole_locres_strindex in (mole_locres_strindex_full_fixed, mole_locres_strindex_full_dynamic):
 			mole_locres_strindex.write(temp_strindex.name)
-			strindex.patch(get_file_path("Game.locres"), temp_strindex.name, temp_file.name)
+			main("patch", get_file_path("Game.locres"), temp_strindex.name, "-o", temp_file.name)
 			assert get_file_hash(temp_file.name) == get_file_hash(get_file_path("Game.locres"))
 
-		strindex.patch(get_file_path("Game.locres"), get_file_path("locres_strindex.txt"), temp_file.name)
+		main("patch", get_file_path("Game.locres"), get_file_path("locres_strindex.txt"), "-o", temp_file.name)
 		assert get_file_hash(temp_file.name) == "811cc32e"
 
 def test_patch_force(kz_pe_strindex_force_fixed: Strindex):
 	with temp_open() as temp_strindex, temp_open() as temp_file:
 		kz_pe_strindex_force_fixed.write(temp_strindex.name)
-		strindex.patch(get_file_path("Katana ZERO.exe"), temp_strindex.name, temp_file.name)
+		main("patch", get_file_path("Katana ZERO.exe"), temp_strindex.name, "-o", temp_file.name)
 		assert get_file_hash(temp_file.name) == get_file_hash(get_file_path("Katana ZERO.exe"))
 
 		temp_strindex_force = Strindex.read(get_file_path("locres_strindex.txt"))
@@ -199,7 +205,7 @@ def test_patch_force(kz_pe_strindex_force_fixed: Strindex):
 		temp_strindex_force.pointers[0][0] += 8
 		temp_strindex_force.pointers[2][0] += 8
 		temp_strindex_force.write(temp_strindex.name)
-		strindex.patch(get_file_path("Game.locres"), temp_strindex.name, temp_file.name)
+		main("patch", get_file_path("Game.locres"), temp_strindex.name, "-o", temp_file.name)
 		assert get_file_hash(temp_file.name) == "6cd4358f"
 
 def test_update(kz_pe_strindex_part_dynamic: Strindex):
@@ -208,7 +214,7 @@ def test_update(kz_pe_strindex_part_dynamic: Strindex):
 		kz_pe_strindex_part_dynamic.pointers[0] = kz_pe_strindex_part_dynamic.pointers[0][:1]
 		kz_pe_strindex_part_dynamic.write(temp_strindex_in.name)
 
-		strindex.update(get_file_path("Katana ZERO.exe"), temp_strindex_in.name, temp_strindex_out.name)
+		main("update", get_file_path("Katana ZERO.exe"), temp_strindex_in.name, "-o", temp_strindex_out.name)
 
 		kz_pe_strindex_part_dynamic.pointers[0] = Strindex.read(temp_strindex_out.name).pointers[0].copy()
 
@@ -218,15 +224,8 @@ def test_update_conversion(kz_pe_strindex_part_dynamic: Strindex):
 	with temp_open() as temp_strindex:
 		kz_pe_strindex_part_dynamic.write(temp_strindex.name)
 
-		strindex.update(
-			get_file_path("Katana ZERO.exe"), temp_strindex.name, temp_strindex.name,
-			convert_type=Strindex.Type.FIXED,
-		)
-
-		strindex.update(
-			get_file_path("Katana ZERO.exe"), temp_strindex.name, temp_strindex.name,
-			convert_type=Strindex.Type.DYNAMIC,
-		)
+		main("update", get_file_path("Katana ZERO.exe"), temp_strindex.name, "-o", temp_strindex.name, "-CF")
+		main("update", get_file_path("Katana ZERO.exe"), temp_strindex.name, "-o", temp_strindex.name, "-CD")
 
 		assert get_strindex_hash(kz_pe_strindex_part_dynamic) == get_file_hash(temp_strindex.name)
 
@@ -234,7 +233,7 @@ def test_infer(kz_pe_strindex_part_fixed: Strindex):
 	with temp_open() as temp_strindex_in:
 		kz_pe_strindex_part_fixed.write(temp_strindex_in.name)
 
-		infer = strindex.infer(get_file_path("Katana ZERO.exe"), temp_strindex_in.name)
+		infer = main("infer", get_file_path("Katana ZERO.exe"), temp_strindex_in.name)
 
 		assert FileBuffer(infer.encode()).hash == "74ab0352"
 
@@ -244,7 +243,7 @@ def test_filter():
 		kz_exe_tar_gz.settings = StrindexSettings(min_length=5, whitelist=["latin"])
 		kz_exe_tar_gz.write(temp_strindex_in.name)
 
-		strindex.filter(temp_strindex_in.name, temp_strindex_out.name)
+		main("filter", temp_strindex_in.name, "-o", temp_strindex_out.name)
 
 		assert len(Strindex.read(temp_strindex_out.name)) == 706
 
@@ -255,7 +254,7 @@ def test_diff(kz_pe_strindex_full_fixed: Strindex, kz_pe_strindex_part_fixed: St
 		kz_pe_strindex_full_fixed.write(temp_strindex_in1.name)
 		kz_pe_strindex_part_fixed.write(temp_strindex_in2.name)
 
-		strindex.diff(temp_strindex_in1.name, temp_strindex_in2.name, temp_strindex_out.name)
+		main("diff", temp_strindex_in1.name, temp_strindex_in2.name, "-o", temp_strindex_out.name)
 
 		assert len(Strindex.read(temp_strindex_out.name)) == diff_count
 
@@ -263,7 +262,7 @@ def test_merge(kz_pe_strindex_full_dynamic: Strindex):
 	with temp_open() as temp_strindex_in2, temp_open() as temp_strindex_out:
 		kz_pe_strindex_full_dynamic.write(temp_strindex_in2.name)
 
-		res = strindex.merge(get_file_path("kz_exe.tar.gz"), temp_strindex_in2.name, temp_strindex_out.name)
+		res = main("merge", get_file_path("kz_exe.tar.gz"), temp_strindex_in2.name, "-o", temp_strindex_out.name)
 
 		assert str(len(Strindex.read(get_file_path("kz_exe.tar.gz")))) in res
 
@@ -271,13 +270,13 @@ def test_csv_rw(kz_pe_strindex_full_dynamic: Strindex):
 	with temp_open() as temp_strindex_in, temp_open() as temp_csv_out, temp_open() as temp_strindex_out:
 		kz_pe_strindex_full_dynamic.write(temp_strindex_in.name)
 
-		strindex.export_csv(temp_strindex_in.name, temp_csv_out.name)
-		strindex.merge_csv(temp_strindex_in.name, temp_csv_out.name, temp_strindex_out.name)
+		main("export_csv", temp_strindex_in.name, "-o", temp_csv_out.name)
+		main("merge_csv", temp_strindex_in.name, temp_csv_out.name, "-o", temp_strindex_out.name)
 
 		assert get_strindex_hash(kz_pe_strindex_full_dynamic) == get_file_hash(temp_strindex_out.name)
 
 def test_gui():
-	strindex_gui = strindex.MainStrindexGUI()
+	strindex_gui = MainStrindexGUI()
 
 	QTimer.singleShot(200, strindex_gui.app.quit)
 
