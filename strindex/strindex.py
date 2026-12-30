@@ -33,7 +33,9 @@ class StrindexSettings:
 		"Whether to create a strindex file with\ndynamic pointers instead of fixed pointers.\n"
 		"Dynamic pointers use the original strings\nas references, instead of offsets."})
 	_external: bool = dataclasses.field(default=False, metadata={"help":
-		"Whether to write external files to the strindex file's directory\nwhen writing a strindex file."})
+		"Whether to create a strindex file that contains embedded\n"
+		"binary data (e.g., images, audio) instead of strings,\n"
+		"and write the data to external files\nin a folder next to the strindex file."})
 	_references: bool = dataclasses.field(default=False, metadata={"help":
 		"Whether to add reference comments\nof the original strings to fixed pointers."})
 	_minimal: bool = dataclasses.field(default=False, metadata={"help":

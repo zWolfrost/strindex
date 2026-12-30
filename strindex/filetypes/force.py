@@ -9,11 +9,21 @@ SETTINGS = ModuleSettings(
 
 
 def create(data: FileBuffer, strindex: Strindex) -> Strindex:
-	for string, start_offset, _ in data.strings_find():
-		strindex.pointers.append([start_offset])
-		strindex.strings.append(string)
+	if strindex.settings._external:
+		for binary_format, pointers in data.binaries_search():
+			for (start_offset, end_offset) in pointers:
+				filepath = f"{start_offset:08x}.{binary_format}"
+				strindex.pointers.append([start_offset])
+				strindex.strings.append(filepath)
+				strindex.external[filepath] = data[start_offset:end_offset]
 
-	Print.debug(f"Found {len(strindex)} strings.")
+		Print.debug(f"Found {len(strindex)} external binaries.")
+	else:
+		for string, start_offset, _ in data.strings_find():
+			strindex.pointers.append([start_offset])
+			strindex.strings.append(string)
+
+		Print.debug(f"Found {len(strindex)} strings.")
 
 	return strindex
 

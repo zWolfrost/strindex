@@ -127,7 +127,7 @@ class FileBuffer(bytearray):
 
 		return search_lst_indices[::combination_count]
 
-	def binaries_search(self) -> dict[str, list[tuple[int, int]]]:
+	def binaries_search(self) -> list[tuple[str, list[tuple[int, int]]]]:
 		"""
 		Return a list of tuples containing the start and end indexes
 		of each binary file in the bytearray.
@@ -195,7 +195,7 @@ class FileBuffer(bytearray):
 				if end_offset and start_offset < end_offset < len(self):
 					binaries_found[fmt].append((start_offset, end_offset))
 
-		return binaries_found
+		return binaries_found.items()
 
 	# Shorthands
 	def get(self, byte_length: int | None = None) -> bytes:
@@ -267,7 +267,7 @@ class FileBuffer(bytearray):
 		original_bytes_lst: list[bytes] = []
 
 		if strindex.settings._external:
-			for binary_format, pointers in self.binaries_search().items():
+			for binary_format, pointers in self.binaries_search():
 				for (start_offset, end_offset) in pointers:
 					if original_bytes := original_bytes_from_offset(start_offset):
 						filepath = f"{start_offset:08x}.{binary_format}"

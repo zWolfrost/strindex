@@ -328,7 +328,7 @@ class MainStrindexGUI(BaseStrindexGUI):
 		else:
 			height_hint = self.sizeHint().height()
 
-		self.setMinimumWidth(606)
+		self.setMinimumWidth(715)
 		self.setMaximumWidth(1280)
 		self.setFixedHeight(height_hint)
 
@@ -399,7 +399,7 @@ class MainStrindexGUI(BaseStrindexGUI):
 
 		self.set_custom_appearance()
 
-		self.resize(800, 0)
+		self.resize(850, 0)
 
 		self.tab_widget.currentChanged.emit(0)
 
@@ -462,6 +462,9 @@ class CreateGUI(BaseStrindexGUI):
 		chkbox_dynamic = QtWidgets.QCheckBox("Dynamic Pointers")
 		chkbox_dynamic.setToolTip(StrindexSettings.get_doc("_dynamic"))
 
+		chkbox_external = QtWidgets.QCheckBox("External Files")
+		chkbox_external.setToolTip(StrindexSettings.get_doc("_external"))
+
 		chkbox_reference = QtWidgets.QCheckBox("References")
 		chkbox_reference.setToolTip(StrindexSettings.get_doc("_references"))
 
@@ -471,7 +474,10 @@ class CreateGUI(BaseStrindexGUI):
 		checkbox_comment = QtWidgets.QCheckBox("Comment Instructions")
 		checkbox_comment.setToolTip(StrindexSettings.get_doc("_comment"))
 
-		self.create_hbox_widget([chkbox_force, chkbox_dynamic, chkbox_reference, chkbox_minimal, checkbox_comment])
+		self.create_hbox_widget([
+			chkbox_force, chkbox_dynamic, chkbox_external,
+			chkbox_reference, chkbox_minimal, checkbox_comment
+		])
 		self.create_padding(1)
 
 		self.create_action_button(
@@ -479,9 +485,10 @@ class CreateGUI(BaseStrindexGUI):
 			progress_text="Creating... %p%",
 			callback=lambda
 				file, min_length, prefix, suffix, ranges, whitelists,
-				force_mode, dynamic, reference, minimal, comment:
+				force_mode, dynamic, external, reference, minimal, comment:
 				strindex.core.create(file, None, StrindexSettings(
 					_dynamic = dynamic,
+					_external = external,
 					_references = reference,
 					_minimal = minimal,
 					_comment = comment,

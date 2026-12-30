@@ -134,8 +134,8 @@ class ModuleWrapper:
 		if settings._dynamic and not settings._external:
 			if not self.module.SETTINGS.supports_dynamic:
 				Print.warning(self.NO_DYNAMIC_WARNING)
+			strindex.types = [Strindex.Type.DYNAMIC] * len(strindex)
 			for i in range(len(strindex)):
-				strindex.types[i] = Strindex.Type.DYNAMIC
 				strindex.pointers[i].insert(0, strindex.strings[i])
 		else:
 			strindex.types = [Strindex.Type.FIXED] * len(strindex)
