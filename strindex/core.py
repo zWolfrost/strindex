@@ -1,5 +1,4 @@
 import argparse
-import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -454,7 +453,7 @@ def gui():
 			'Please install the "PySide6" package\n(pip install pyside6) to use this feature.',
 		) from None
 
-	return MainStrindexGUI().exec()
+	MainStrindexGUI().exec_and_exit()
 
 
 
@@ -475,17 +474,16 @@ def get_parser() -> argparse.ArgumentParser:
 		prog="strindex",
 		exit_on_error=False,
 		formatter_class=argparse.RawTextHelpFormatter,
-	)
-
-	parser.description = (
-		strindex.__description__ + "\n\n" +
-		"\033[1m\033[34mactions:\033[0m\n" +
-		"\n".join(
-			(f"  \033[1m\033[36m{action.__name__: <12}\033[0m"
-			+ action.__doc__.strip().replace("\n", "\n" + " "*16).replace("\t", ""))
-			for action in ACTIONS
-		) +
-		"\n\n  Strindex files compressed with gzip are also supported, for all actions."
+		description = (
+			strindex.__description__ + "\n\n" +
+			"\033[1m\033[34mactions:\033[0m\n" +
+			"\n".join(
+				(f"  \033[1m\033[36m{action.__name__: <12}\033[0m"
+				+ action.__doc__.strip().replace("\n", "\n" + " "*16).replace("\t", ""))
+				for action in ACTIONS
+			) +
+			"\n\n  Strindex files compressed with gzip are also supported, for all actions."
+		),
 	)
 
 	parser.add_argument("action", type=str, nargs=argparse.OPTIONAL, choices=[a.__name__ for a in ACTIONS],
@@ -501,44 +499,45 @@ def get_parser() -> argparse.ArgumentParser:
 	parser.add_argument("--version", action="version", version=strindex.__version__,
 		help="Show the version of strindex and exit.")
 
-	write_parser = parser.add_argument_group("[create] exclusive writing options")
-	write_parser.add_argument("-D", "--dynamic", action="store_true",
+	create_group = parser.add_argument_group("[create] exclusive writing options")
+	create_group.add_argument("-D", "--dynamic", action="store_true", dest="_dynamic",
 		help=StrindexSettings.get_doc("_dynamic"))
-	write_parser.add_argument("-E", "--external", action="store_true",
+	create_group.add_argument("-E", "--external", action="store_true", dest="_external",
 		help=StrindexSettings.get_doc("_external"))
-	write_parser.add_argument("-R", "--references", action="store_true",
+	create_group.add_argument("-R", "--references", action="store_true", dest="_references",
 		help=StrindexSettings.get_doc("_references"))
-	write_parser.add_argument("-M", "--minimal", action="store_true",
+	create_group.add_argument("-M", "--minimal", action="store_true", dest="_minimal",
 		help=StrindexSettings.get_doc("_minimal"))
-	write_parser.add_argument("-C", "--comment", action="store_true",
+	create_group.add_argument("-C", "--comment", action="store_true", dest="_comment",
 		help=StrindexSettings.get_doc("_comment"))
 
 	APPEND_SPECIFY_INFO = "\nCan be specified multiple times."
 
-	create_parser = parser.add_argument_group("[create] exclusive options")
-	create_parser.add_argument("-f", "--force-mode", action="store_true",
+	strindex_group = parser.add_argument_group(
+		"[create] exclusive options",
+		description=(
+			"For more information about the following options,\n"
+			"as well as a showcase of a valid strindex file, please refer to\n"
+			"https://github.com/zWolfrost/strindex/blob/main/strindex_example.txt"
+		),
+	)
+	strindex_group.add_argument("-f", "--force-mode", action="store_true",
 		help=StrindexSettings.get_doc("force_mode"))
-	create_parser.add_argument("-m", "--min-length", type=int, default=3,
+	strindex_group.add_argument("-m", "--min-length", type=int, default=3,
 		help=StrindexSettings.get_doc("min_length"))
-	create_parser.add_argument("-p", "--prefix-bytes", type=str, action="append", default=[],
+	strindex_group.add_argument("-p", "--prefix-bytes", type=str, action="append", default=[],
 		help=(StrindexSettings.get_doc("prefix_bytes") + APPEND_SPECIFY_INFO))
-	create_parser.add_argument("-s", "--suffix-bytes", type=str, action="append", default=[],
+	strindex_group.add_argument("-s", "--suffix-bytes", type=str, action="append", default=[],
 		help=(StrindexSettings.get_doc("suffix_bytes") + APPEND_SPECIFY_INFO))
-	create_parser.add_argument("-r", "--range", type=str, action="append", default=[],
+	strindex_group.add_argument("-r", "--range", type=str, action="append", default=[], dest="ranges",
 		help=(StrindexSettings.get_doc("ranges") + APPEND_SPECIFY_INFO))
-	create_parser.add_argument("-w", "--whitelist", type=str, action="append", default=[],
+	strindex_group.add_argument("-w", "--whitelist", type=str, action="append", default=[],
 		help=(StrindexSettings.get_doc("whitelist") + APPEND_SPECIFY_INFO))
 
-	create_parser.description = (
-		"For more information about the following options,\n"
-		"as well as a showcase of a valid strindex file, please refer to\n"
-		"https://github.com/zWolfrost/strindex/blob/main/strindex_example.txt"
-	)
-
-	update_parser = parser.add_argument_group("[update] exclusive options").add_mutually_exclusive_group()
-	update_parser.add_argument("--convert-to-dynamic", action="store_true",
+	update_group = parser.add_argument_group("[update] exclusive options").add_mutually_exclusive_group()
+	update_group.add_argument("--convert-to-dynamic", action="store_true",
 		help="Convert all of the fixed pointers\nin the strindex to dynamic ones.")
-	update_parser.add_argument("--convert-to-fixed", action="store_true",
+	update_group.add_argument("--convert-to-fixed", action="store_true",
 		help="Convert all of the dynamic pointers\nin the strindex to fixed ones.")
 
 	return parser
@@ -551,7 +550,6 @@ def main(sysargs: list[str] | None = None) -> str | None:
 		args = get_parser().parse_args(sysargs)
 
 		Print.quiet_mode = args.quiet
-		Print.color_mode = sys.stdout and sys.stdout.isatty()
 
 		if "help" in args.whitelist:
 			return help_whitelist()
@@ -571,19 +569,10 @@ def main(sysargs: list[str] | None = None) -> str | None:
 			case "create":
 				require_files_num(1)
 				message = create(*args.files, args.output,
-					StrindexSettings(
-						_dynamic = args.dynamic,
-						_external = args.external,
-						_references = args.references,
-						_minimal = args.minimal,
-						_comment = args.comment,
-						force_mode = args.force_mode,
-						min_length = args.min_length,
-						prefix_bytes = args.prefix_bytes,
-						suffix_bytes = args.suffix_bytes,
-						ranges = args.range,
-						whitelist = args.whitelist,
-					),
+					StrindexSettings(**{
+						var: getattr(args, var) for var in
+						StrindexSettings().get_dict().keys() & vars(args).keys()
+					}),
 				)
 			case "patch":
 				require_files_num(2)
@@ -621,7 +610,6 @@ def main(sysargs: list[str] | None = None) -> str | None:
 			case "gui":
 				require_files_num(0)
 				message = gui()
-				sys.exit(message)
 	except KeyboardInterrupt:
 		Print.error("Interrupted by user.")
 	except Exception as e:

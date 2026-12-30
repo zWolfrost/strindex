@@ -1,6 +1,8 @@
 import dataclasses
 import functools
+import os
 import re
+import sys
 from collections.abc import Callable
 from typing import ClassVar
 
@@ -16,22 +18,30 @@ class Print:
 		ERROR = "\033[91m"
 		RESET = "\033[0m"
 
-	global_callback: Callable[[str], None]
+	global_callback: Callable[[str], None] = None
 
 	quiet_mode = True
-	color_mode = True
+	color_mode = not os.environ.get("NO_COLOR")
 
 	@classmethod
 	def print(cls, msg: str, tag: str | None = None, level: str | None = None, **kwargs) -> str:
-		if hasattr(Print, "global_callback"):
-			Print.global_callback(msg)
+		if cls.global_callback is not None:
+			cls.global_callback(msg)
 
-		if not cls.quiet_mode:
-			tag = f"[{tag}] " if tag is not None and not msg.startswith("[") else ""
-			if cls.color_mode and level:
-				print(level, tag, msg, cls.PrintLevel.RESET, sep="", **kwargs) # noqa: T201
-			else:
-				print(tag, msg, sep="", **kwargs) # noqa: T201
+		if cls.quiet_mode:
+			return msg
+
+		kwargs.setdefault("file", sys.stdout)
+
+		is_tty = kwargs["file"] and getattr(kwargs["file"], "isatty", lambda: False)()
+
+		tag = f"[{tag}] " if tag is not None and not msg.startswith("[") else ""
+
+		if cls.color_mode and level and is_tty:
+			print(level, tag, msg, cls.PrintLevel.RESET, sep="", **kwargs) # noqa: T201
+		else:
+			print(tag, msg, sep="", **kwargs) # noqa: T201
+
 		return msg
 
 	@classmethod
@@ -45,9 +55,11 @@ class Print:
 		return cls.print(msg, level=cls.PrintLevel.SUCCESS, **kwargs)
 	@classmethod
 	def warning(cls, msg: str, **kwargs) -> str:
+		kwargs.setdefault("file", sys.stderr)
 		return cls.print(msg, tag="Warning", level=cls.PrintLevel.WARNING, **kwargs)
 	@classmethod
 	def error(cls, msg: str, **kwargs) -> str:
+		kwargs.setdefault("file", sys.stderr)
 		return cls.print(msg, tag="Error", level=cls.PrintLevel.ERROR, **kwargs)
 
 
