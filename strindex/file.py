@@ -179,6 +179,7 @@ class FileBuffer(bytearray):
 			"avi": (b"RIFF", riff(b"AVI ")),
 			"ttf": (b"\x00\x01\x00\x00", sfnt),
 			"otf": (b"OTTO", sfnt),
+			"win": (b"FORM", riff(b"GEN8")),
 		}
 
 		binaries_found: dict[str, list[tuple[int, int]]] = {}
